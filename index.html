@@ -214,6 +214,30 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 /* editor */
 #editor{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
 body.editing #editor{display:block}
+/* devocional a pantalla completa */
+#devo{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+body.reading #devo{display:block}
+body.reading #app,body.reading .tabbar,body.reading .install{display:none}
+body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+.devo-card{display:grid;gap:6px;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:16px;cursor:pointer;color:var(--ink);font:inherit}
+.devo-card .devo-date{font:600 12px/1.3 var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.devo-card .devo-title{font:700 20px/1.25 var(--font-ui)}
+.devo-card .devo-ref{color:var(--muted);font-size:15px}
+.devo-card .devo-go{color:var(--accent);font-weight:600;font-size:15px;margin-top:2px}
+.devo{display:grid;gap:16px}
+.devo-h{font:700 26px/1.2 var(--font-ui);margin:0;letter-spacing:-.01em}
+.devo p{margin:0}
+.devo-p{font-size:17px;line-height:1.6}
+.devo-lee{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.devo-lee .ex-l{margin-right:4px}
+.devo-box{border-radius:var(--r);background:var(--accent-soft);padding:16px;display:grid;gap:10px}
+.devo-box .truth{font-size:21px}
+.devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
+.devo-sec p:last-child{font-size:17px;line-height:1.55}
+.devo-ora{font-style:italic}
+.devo-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.devo-saved{color:var(--accent)}
+.mine-actions{display:flex;gap:16px;flex-wrap:wrap}
 body.editing #app,body.editing .tabbar{display:none}
 .ed{max-width:600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) calc(24px + var(--sb)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 /* barra superior del editor: fondo sólido para que no se mezcle con la barra de estado ni con el texto al hacer scroll */
@@ -314,6 +338,7 @@ body.install-on #toast{bottom:calc(64px + var(--install-h,0px) + var(--sb))}
   <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a>
 </nav>
 <div id="editor" aria-label="Registrando"></div>
+<div id="devo" aria-label="Devocional"></div>
 <div id="modal"></div>
 <div id="install" class="install" role="region" aria-label="Instalar Metanoia" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -725,7 +750,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
 }
 
 const TABS = ['registros', 'verdades', 'enviar', 'ajustes'];
-const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : '7', editor: null };
+const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : '7', editor: null, devo: null };
 
 function persist() { save(K_ENTRIES, entries); }
 function saveSettings() { save(K_SETTINGS, settings); }
@@ -914,29 +939,119 @@ function truthList(items, cls) {
   return '<ul class="truths ' + (cls || '') + '">' + items.map(([t, r]) => '<li><p class="truth">' + esc(t) + '</p><div class="truth-meta"><div class="refs">' + refLinks(r) + '</div></div></li>').join('') + '</ul>';
 }
 
-// Recuerda qué grupos de verdades dejó abiertos la persona, para que no se cierren al volver a dibujar.
-const truthOpen = new Set(); truthOpen.touched = false;
+// Recuerda qué grupos de verdades abrió o cerró la persona, para que no cambien al volver a dibujar.
+const truthOpen = new Map();
 document.addEventListener('toggle', ev => {
   const d = ev.target; if (!d.classList || !d.classList.contains('truth-group')) return;
-  if (!truthOpen.touched) VERDADES_GRUPOS.forEach((g, j) => { if (g[1]) truthOpen.add(j); });
-  truthOpen.touched = true; const i = +d.dataset.grupo;
-  if (d.open) truthOpen.add(i); else truthOpen.delete(i);
+  truthOpen.set(d.dataset.grupo, d.open);
 }, true);
+const isOpen = (k, def) => truthOpen.has(k) ? truthOpen.get(k) : def;
+function groupHTML(key, title, n, inner, def) {
+  return '<details class="truth-group" data-grupo="' + esc(key) + '"' + (isOpen(key, def) ? ' open' : '') + '><summary><span>' + esc(title) + '</span><span class="count">' + n + '</span></summary>' + inner + '</details>';
+}
+
+/* ---------- devocional diario ---------- */
+let DEVOS = null, devosPromise = null;
+function loadDevos() {
+  if (!devosPromise) devosPromise = fetch('devocionales.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))
+    .then(d => { DEVOS = d || {}; if (state.tab === 'verdades' && !state.editor && !state.devo) render(); return DEVOS; });
+  return devosPromise;
+}
+const pad2 = n => String(n).padStart(2, '0');
+function devoKeyOf(d) { return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function devoDate(key) {
+  const now = new Date(), [m, d] = key.split('-').map(Number);
+  let y = now.getFullYear();
+  if (m < now.getMonth() + 1 - 6) y++; // un devocional de enero visto en diciembre es del año siguiente
+  return new Date(y, m - 1, d);
+}
+function devoKeys() { return DEVOS ? Object.keys(DEVOS).sort() : []; }
+// El de hoy; si hoy no hay, el próximo disponible.
+function devoToday() {
+  const keys = devoKeys(); if (!keys.length) return null;
+  const hoy = devoKeyOf(new Date());
+  if (DEVOS[hoy]) return { key: hoy, today: true };
+  return { key: keys.find(k => k > hoy) || keys[0], today: false };
+}
+function devoCardHTML() {
+  if (!DEVOS) { loadDevos(); return '<section><h2 class="sec-h">Devocional de hoy</h2><p class="panel muted">Cargando devocional…</p></section>'; }
+  const t = devoToday(); if (!t) return '';
+  const d = DEVOS[t.key];
+  return '<section><h2 class="sec-h">' + (t.today ? 'Devocional de hoy' : 'Próximo devocional') + '</h2><button type="button" class="devo-card" data-action="devo-open" data-key="' + t.key + '">' +
+    '<span class="devo-date">' + esc(cap(fDay.format(devoDate(t.key)))) + '</span><span class="devo-title">' + esc(d.titulo) + '</span><span class="devo-ref">Lee: ' + esc(d.lee) + '</span><span class="devo-go">Leer devocional →</span></button></section>';
+}
+function devoSaved(key) { return (settings.devoVerdades || []).some(v => v.key === key); }
+function showDevo(key) {
+  if (!DEVOS || !DEVOS[key]) return;
+  state.devo = key; document.body.classList.add('reading'); renderDevo(); $('#devo').scrollTop = 0;
+}
+function closeDevo(silent) { document.body.classList.remove('reading'); $('#devo').innerHTML = ''; state.devo = null; if (!silent) render(); }
+function renderDevo() {
+  const key = state.devo, d = DEVOS[key], keys = devoKeys(), i = keys.indexOf(key), date = devoDate(key);
+  const saved = devoSaved(key);
+  const short = date.getDate() + ' ' + new Intl.DateTimeFormat('es-CL', { month: 'short' }).format(date).replace('.', '');
+  let h = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="devo-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cerrar</button><p class="ed-title">Devocional</p><p class="ed-count">' + esc(short) + '</p></header></div>';
+  h += '<div class="ed"><article class="devo">';
+  h += '<p class="eyebrow">' + esc(cap(fDay.format(date))) + ' · ' + esc(d.semana) + '</p><h1 class="devo-h">' + esc(d.titulo) + '</h1>';
+  h += '<div class="devo-lee"><span class="ex-l">Lee</span><div class="refs">' + refLinks(d.lee) + '</div></div>';
+  h += d.reflexion.map(x => '<p class="devo-p">' + esc(x) + '</p>').join('');
+  h += '<div class="devo-box"><span class="ex-l">Verdad para repetir</span><p class="truth">' + esc(d.verdad) + '</p><div class="refs">' + refLinks(d.verdadRef) + '</div>' +
+    '<button type="button" class="btn ' + (saved ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-save">' + (saved ? '✓ Está en «Mis verdades»' : 'Agregar a mis verdades') + '</button></div>';
+  h += '<div class="devo-sec"><span class="ex-l">Pregunta para el corazón</span><p>' + esc(d.pregunta) + '</p></div>';
+  h += '<div class="devo-sec"><span class="ex-l">Paso de fe</span><p>' + esc(d.paso) + '</p></div>';
+  h += '<div class="devo-sec"><span class="ex-l">Oración</span><p class="devo-ora">' + esc(d.oracion) + '</p></div>';
+  h += '<button type="button" class="btn btn-ghost" data-action="devo-registro">Hacer un registro con esto</button>';
+  h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
+  h += '</article></div>';
+  $('#devo').innerHTML = h;
+}
+function toggleDevoSave() {
+  const key = state.devo, d = DEVOS[key]; const list = (settings.devoVerdades || []).slice();
+  const j = list.findIndex(v => v.key === key);
+  if (j >= 0) { list.splice(j, 1); toast('Quitada de «Mis verdades».'); }
+  else { list.unshift({ key: key, texto: d.verdad, ref: d.verdadRef, titulo: d.titulo, guardado: new Date().toISOString() }); toast('Agregada a «Mis verdades».'); }
+  settings.devoVerdades = list; settingsChanged(); renderDevo();
+}
+function removeDevoTruth(key) { settings.devoVerdades = (settings.devoVerdades || []).filter(v => v.key !== key); settingsChanged(); render(); toast('Quitada de «Mis verdades».'); }
+function devoRegistro() {
+  const d = DEVOS[state.devo]; closeDevo(true); openNew();
+  if (state.editor && !(state.editor.data.citas || '').trim()) { state.editor.data.citas = d.lee; }
+}
+
+/* ---------- verdades: devocional, mis verdades por tema, verdades de la app ---------- */
+let REF_TEMAS = null;
+function temaDe(citas) {
+  if (!REF_TEMAS) { REF_TEMAS = {}; TEMAS.forEach(([, refs], i) => refs.forEach(r => { const k = norm(r); (REF_TEMAS[k] = REF_TEMAS[k] || []).push(i); })); }
+  const count = {};
+  splitRefs(citas).forEach(r => (REF_TEMAS[norm(r)] || []).forEach(i => { count[i] = (count[i] || 0) + 1; }));
+  let best = -1; Object.keys(count).forEach(i => { i = +i; if (best < 0 || count[i] > count[best] || (count[i] === count[best] && i < best)) best = i; });
+  return best;
+}
 function viewVerdades() {
   const seen = new Set();
   const mine = entries.filter(e => e.verdad && e.verdad.trim())
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
     .filter(e => { const k = norm(e.verdad).replace(/\W+/g, ' ').trim(); if (seen.has(k)) return false; seen.add(k); return true; });
-  let h = '<header class="top"><p class="eyebrow">Metanoia · tarjeta de verdades</p><h1>Verdades para repetir</h1><p class="lead">Léelas apenas vuelva el pensamiento. Las primeras son las que tú escribiste; abajo hay más, ordenadas por situación.</p></header>';
-  h += '<section><h2 class="sec-h">De mis registros</h2>';
-  if (mine.length) {
-    h += '<ul class="truths">' + mine.map(e => '<li><p class="truth">' + nl(e.verdad) + '</p><div class="truth-meta">' + (e.citas ? '<div class="refs">' + refLinks(e.citas) + '</div>' : '') + '<button class="link" data-action="open" data-id="' + esc(e.id) + '">Ver registro</button></div></li>').join('') + '</ul>';
-  } else {
-    h += '<p class="panel muted">Aquí aparecerán las verdades que escribas en el paso 4 de cada registro.</p>';
+  const devoV = settings.devoVerdades || [];
+  const total = mine.length + devoV.length, def = total < 5;
+  let h = '<header class="top"><p class="eyebrow">Metanoia · tarjeta de verdades</p><h1>Verdades</h1><p class="lead">Empieza con el devocional del día. Abajo están tus verdades y las de la app, agrupadas por tema: léelas apenas vuelva el pensamiento.</p></header>';
+  h += devoCardHTML();
+  h += '<section><h2 class="sec-h">Mis verdades</h2>';
+  if (!total) h += '<p class="panel muted">Aquí aparecerán las verdades que escribas en el paso 4 de cada registro y las que guardes desde el devocional.</p>';
+  else {
+    const groups = {};
+    mine.forEach(e => { const t = temaDe(e.citas); (groups[t] = groups[t] || []).push(e); });
+    const order = Object.keys(groups).map(Number).sort((a, b) => (a < 0) - (b < 0) || a - b);
+    h += '<div class="truth-groups">';
+    if (devoV.length) h += groupHTML('m-devo', 'Del devocional', devoV.length, '<ul class="truths">' + devoV.map(v => '<li><p class="truth">' + esc(v.texto) + '</p><div class="truth-meta"><div class="refs">' + refLinks(v.ref) + '</div><div class="mine-actions"><button class="link" data-action="devo-open" data-key="' + esc(v.key) + '">Ver devocional</button><button class="link" data-action="devo-remove" data-key="' + esc(v.key) + '">Quitar</button></div></div></li>').join('') + '</ul>', def);
+    order.forEach(t => {
+      const list = groups[t].slice().sort((a, b) => (b.reps || []).length - (a.reps || []).length);
+      h += groupHTML('m-' + t, t < 0 ? 'Otras' : TEMAS[t][0], list.length, '<ul class="truths">' + list.map(e => '<li><p class="truth">' + nl(e.verdad) + '</p><div class="truth-meta">' + (e.citas ? '<div class="refs">' + refLinks(e.citas) + '</div>' : '') + '<button class="link" data-action="open" data-id="' + esc(e.id) + '">Ver registro</button></div></li>').join('') + '</ul>', def);
+    });
+    h += '</div>';
   }
   h += '</section>';
-  h += '<section><h2 class="sec-h">Verdades por situación</h2><div class="truth-groups">' + VERDADES_GRUPOS.map(([t, abierto, items], i) =>
-    '<details class="truth-group" data-grupo="' + i + '"' + ((truthOpen.has(i) || (abierto && !truthOpen.touched)) ? ' open' : '') + '><summary><span>' + esc(t) + '</span><span class="count">' + items.length + '</span></summary>' + truthList(items, 'guide') + '</details>').join('') + '</div></section>';
+  h += '<section><h2 class="sec-h">Verdades de la app</h2><div class="truth-groups">' + VERDADES_GRUPOS.map(([t, , items], i) => groupHTML('a-' + i, t, items.length, truthList(items, 'guide'), false)).join('') + '</div></section>';
   return h;
 }
 
@@ -1076,7 +1191,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>';
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.14</p>';
+  h += '<p class="foot">Metanoia 2.15</p>';
   return h;
 }
 
@@ -1285,7 +1400,7 @@ async function doCopy() {
   else toast('No se pudo copiar. Mantén presionado el texto para seleccionarlo.');
 }
 
-function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version } }, null, 2); }
+function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] } }, null, 2); }
 function markBackup() { settings.lastBackup = new Date().toISOString(); saveSettings(); }
 async function doBackup() {
   const json = backupJSON();
@@ -1326,6 +1441,7 @@ function restoreFrom(text) {
   });
   const a = data.ajustes || {};
   ['nombre', 'consejeroNombre', 'consejeroTel', 'version'].forEach(k => { if (!settings[k] && typeof a[k] === 'string') settings[k] = a[k]; });
+  if (Array.isArray(a.devoVerdades)) { const have = new Set((settings.devoVerdades || []).map(v => v.key)); settings.devoVerdades = (settings.devoVerdades || []).concat(a.devoVerdades.filter(v => v && v.key && !have.has(v.key))); }
   persist(); saveSettings(); render();
   toast('Restaurado: ' + plural(added, 'registro nuevo', 'registros nuevos') + (updated ? ' y ' + plural(updated, 'actualizado', 'actualizados') : '') + '.');
 }
@@ -1396,6 +1512,12 @@ document.addEventListener('click', async ev => {
   const a = b.dataset.action, id = b.dataset.id;
   switch (a) {
     case 'new': openNew(); break;
+    case 'devo-open': loadDevos().then(() => showDevo(b.dataset.key)); break;
+    case 'devo-close': closeDevo(); break;
+    case 'devo-go': if (b.dataset.key) { state.devo = b.dataset.key; renderDevo(); $('#devo').scrollTop = 0; } break;
+    case 'devo-save': toggleDevoSave(); break;
+    case 'devo-remove': removeDevoTruth(b.dataset.key); break;
+    case 'devo-registro': devoRegistro(); break;
     case 'open': state.view = 'detalle'; state.id = id; render(); window.scrollTo(0, 0); break;
     case 'back': state.view = 'tab'; render(); window.scrollTo(0, 0); break;
     case 'edit': openEdit(id); break;
@@ -1608,7 +1730,7 @@ function settingsChanged() { settings.ajustesActualizado = new Date().toISOStrin
 let syncTimer = null;
 function scheduleSync() { if (!cloud.user) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 1200); }
 
-const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia'];
+const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia', 'devoVerdades'];
 function ajustesParaNube() { const a = { actualizado: settings.ajustesActualizado || '' }; AJUSTES_NUBE.forEach(k => { if (settings[k] !== undefined) a[k] = settings[k]; }); return a; }
 function errorTexto(e) {
   const c = (e && e.code) || '';
