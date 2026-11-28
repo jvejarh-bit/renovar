@@ -965,6 +965,13 @@ function weekStrip() {
   return '<section class="week" aria-label="Últimos 7 días"><p class="week-sum">Últimos 7 días: <strong>' + plural(total, 'registro', 'registros') + '</strong> y <strong>' + plural(reps, 'vez', 'veces') + '</strong> que volviste a la verdad</p><ol class="week-days">' + cells + '</ol></section>';
 }
 
+function victEjemploCard() {
+  return '<section class="example" aria-label="Ejemplo de victoria"><p class="tag">Ejemplo</p><ol class="ex-steps">' +
+    '<li><span class="n">1</span><div><h3>Tipo de victoria</h3><p>Respondí en fe</p></div></li>' +
+    '<li><span class="n">2</span><div><h3>¿Qué pasó?</h3><p>Mi hijo me habló con un tono duro y, en vez de gritarle, respiré y le respondí con calma.</p></div></li>' +
+    '<li class="fe"><span class="n">3</span><div><h3>¿Cómo viste a Dios obrar? <small>Santiago 1:19</small></h3><p>Recordé que debo ser lento para hablar y lento para enojarme. Oré en silencio y Él me dio dominio propio.</p></div></li>' +
+    '</ol></section>';
+}
 function exampleCard() {
   const e = EJEMPLO;
   return '<section class="example" aria-label="Ejemplo de registro"><p class="tag">Ejemplo</p>' +
@@ -1213,7 +1220,7 @@ function viewVictorias() {
   h += '<button class="btn btn-primary btn-block" data-action="vict-new">' + ICON.plus + '<span>Nueva victoria</span></button>';
   h += devoResumenHTML();
   const list = victorias.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  if (!list.length) return h + '<p class="panel muted">Anota aquí dónde viste a Dios obrar: una tentación vencida, una respuesta en fe, una oración contestada. Son recordatorios de su fidelidad, y puedes enviárselas a tu consejero desde «Enviar».</p>';
+  if (!list.length) return h + victEjemploCard();
   const fMes = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' });
   let cur = '';
   list.forEach(v => {
@@ -1406,7 +1413,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.55</p>';
+  h += '<p class="foot">Metanoia 2.56</p>';
   return h;
 }
 
