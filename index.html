@@ -1271,7 +1271,7 @@ function renderVEditor() {
   if (ve.step === 1) campos = '<fieldset class="vcats"><legend class="sr-only">Tipo de victoria</legend>' + VCATS.map(c => '<label class="chip-opt"><input type="radio" name="vf-cat" value="' + esc(c) + '"' + (f.categoria === c ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') + '</fieldset>' +
     '<label class="sr-only" for="vf-texto">¿Qué pasó?</label><textarea id="vf-texto" data-vf="texto" rows="5" placeholder="Ej.: Me criticaron y, en vez de responder con enojo, hablé con calma.">' + esc(f.texto) + '</textarea>';
   else campos = '<label class="sr-only" for="vf-gracia">¿Cómo viste a Dios obrar?</label><textarea id="vf-gracia" data-vf="gracia" rows="5" placeholder="Ej.: Recordé Proverbios 15:1 y oré antes de hablar.">' + esc(f.gracia) + '</textarea>';
-  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ved-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><span></span><p class="ed-count" aria-label="Paso ' + ve.step + ' de 2">Paso ' + ve.step + '/2</p></header>' +
+  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ved-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><p class="ed-title">Victoria</p><p class="ed-count" aria-label="Paso ' + ve.step + ' de 2">Paso ' + ve.step + '/2</p></header>' +
     '<ol class="steps steps-2" aria-label="Pasos">' + VSTEPS.map(x => '<li><button type="button" data-action="ved-go" data-step="' + x.n + '" class="' + (x.n === ve.step ? 'cur ' : '') + (filled(x.n) ? 'done' : '') + '"' + (x.n === ve.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
     '<div class="ed"><section class="ed-step"><p class="ed-n" aria-hidden="true">' + s.n + '</p><h2 id="ed-h" tabindex="-1">' + s.title + '</h2><p class="help">' + s.help + '</p>' + campos + '<p class="err" id="ed-err" role="alert"></p></section>' +
     '<div class="ed-nav">' + (ve.step > 1 ? '<button class="btn btn-ghost" data-action="ved-prev">Atrás</button>' : '<span></span>') +
@@ -1468,7 +1468,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.64</p>';
+  h += '<p class="foot">Metanoia 2.65</p>';
   return h;
 }
 
@@ -1552,7 +1552,7 @@ function stepFields(s, d) {
 
 function renderEditor() {
   const ed = state.editor, s = STEPS[ed.step - 1], d = ed.data;
-  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><span></span><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header>' +
+  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><p class="ed-title">Registro</p><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header>' +
     '<ol class="steps" aria-label="Pasos">' + STEPS.map(x => '<li><button type="button" data-action="ed-go" data-step="' + x.n + '" class="' + (x.n === ed.step ? 'cur ' : '') + (stepFilled(d, x) ? 'done' : '') + '"' + (x.n === ed.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
     '<div class="ed">' +
     (ed.restored && ed.step === 1 ? '<p class="note">Recuperamos el borrador que dejaste a medias. <button class="link" data-action="ed-reset">Empezar de cero</button></p>' : '') +
