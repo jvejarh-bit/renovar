@@ -185,6 +185,9 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 
 /* enviar */
 .seg{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg-3{grid-template-columns:1.45fr 1fr 1fr}
+.fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fechas input{width:100%;min-width:0}
 .opt{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px;font-weight:500;cursor:pointer;min-height:52px}
 .opt input{accent-color:var(--accent);width:20px;height:20px;margin:0;flex:none}
 .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
@@ -203,8 +206,8 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .panel.urgent{border-left:4px solid var(--danger)}
 .fld{display:grid;gap:6px}
 .fld > span{font:600 14px/1.3 var(--font-ui);color:var(--muted)}
-input[type=text],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=datetime-local],select,textarea{font:17px/1.4 var(--font-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;min-height:48px}
-input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+input[type=text],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=datetime-local],input[type=date],select,textarea{font:17px/1.4 var(--font-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;min-height:48px}
+input[type=datetime-local],input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
 .lines{list-style:none;margin:0;padding:0;display:grid}
@@ -1200,6 +1203,7 @@ async function victForm(id) {
 function rangeInfo(range, kind) {
   const now = new Date();
   const last = kind === 'victorias' ? settings.lastSentVict : settings.lastSent;
+  if (range === 'fechas') { const f = fechasRango(); return { from: f.desde, to: f.hasta, byDate: true, label: '' }; }
   if (range === 'todo' || (range === 'ultimo' && !last)) return { from: null, label: 'Todo' };
   if (range === 'ultimo') return { from: new Date(last), byUpdate: true, label: 'Desde el último envío (' + fShort.format(new Date(last)) + ')' };
   const days = range === '30' ? 30 : 7;
@@ -1209,6 +1213,7 @@ function rangeInfo(range, kind) {
 function entriesInRange(range) {
   const r = rangeInfo(range);
   return entries.filter(e => {
+    if (r.byDate) { const d = new Date(e.fecha); return d >= r.from && d <= r.to; }
     if (!r.from) return true;
     if (r.byUpdate) return new Date(e.actualizado || e.fecha) > r.from;
     return new Date(e.fecha) >= r.from || (e.reps || []).some(x => new Date(x) >= r.from);
@@ -1216,7 +1221,25 @@ function entriesInRange(range) {
 }
 function victInRange(range) {
   const r = rangeInfo(range, 'victorias');
+  if (r.byDate) return victorias.filter(v => { const d = new Date(v.fecha); return d >= r.from && d <= r.to; });
   return victorias.filter(v => !r.from || new Date(v.actualizado || v.fecha) > r.from);
+}
+// Período elegido a mano (para reenviar). Por defecto, los últimos 30 días.
+function fechasRango() {
+  const hoy = dayKey(new Date());
+  if (!state.fHasta || state.fHasta > hoy) state.fHasta = hoy;
+  if (!state.fDesde) { const d = new Date(); d.setDate(d.getDate() - 29); state.fDesde = dayKey(d); }
+  if (state.fDesde > state.fHasta) state.fDesde = state.fHasta;
+  const [y1, m1, d1] = state.fDesde.split('-').map(Number), [y2, m2, d2] = state.fHasta.split('-').map(Number);
+  return { desde: new Date(y1, m1 - 1, d1, 0, 0, 0, 0), hasta: new Date(y2, m2 - 1, d2, 23, 59, 59, 999) };
+}
+// «Del 1 al 15 de noviembre de 2026», «Del 20 de octubre al 15 de noviembre de 2026», «El 3 de noviembre de 2026»
+function rangoTexto(a, b) {
+  const dm = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long' });
+  if (dayKey(a) === dayKey(b)) return 'El ' + fLong.format(a);
+  if (a.getFullYear() !== b.getFullYear()) return 'Del ' + fLong.format(a) + ' al ' + fLong.format(b);
+  if (a.getMonth() !== b.getMonth()) return 'Del ' + dm.format(a) + ' al ' + fLong.format(b);
+  return 'Del ' + a.getDate() + ' al ' + fLong.format(b);
 }
 // ¿Puede este teléfono compartir archivos (PDF) directamente a WhatsApp o Mail?
 function canShareFiles() {
@@ -1224,27 +1247,30 @@ function canShareFiles() {
   try { return navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; }
 }
 function viewEnviar() {
-  if (state.range !== 'ultimo' && state.range !== 'todo') state.range = settings.lastSent ? 'ultimo' : 'todo';
+  if (!['ultimo', 'todo', 'fechas'].includes(state.range)) state.range = settings.lastSent ? 'ultimo' : 'todo';
   if (state.range === 'ultimo' && !settings.lastSent) state.range = 'todo';
   loadDevos(); loadLogo();
   const range = state.range, last = settings.lastSent;
   const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
   const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
   let h = '<header class="top"><h1>Enviar a mi consejero</h1></header>';
-  h += '<fieldset class="seg"><legend class="sr-only">Qué enviar</legend>' + [['ultimo', 'Desde el último'], ['todo', 'Todo']].map(([v, l]) => {
+  h += '<fieldset class="seg seg-3"><legend class="sr-only">Qué enviar</legend>' + [['ultimo', 'Desde el último'], ['todo', 'Todo'], ['fechas', 'Fechas']].map(([v, l]) => {
     const dis = v === 'ultimo' && !last;
     return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
   }).join('') + '</fieldset>';
+  if (range === 'fechas') { fechasRango(); const hoy = dayKey(new Date());
+    h += '<div class="fechas"><label class="fld"><span>Desde</span><input type="date" id="f-desde" value="' + state.fDesde + '" max="' + state.fHasta + '"></label><label class="fld"><span>Hasta</span><input type="date" id="f-hasta" value="' + state.fHasta + '" min="' + state.fDesde + '" max="' + hoy + '"></label></div>';
+    h += '<p class="muted">Para volver a enviar un período. No cambia la fecha de tu último envío.</p>'; }
   h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
     '<li><span>Victorias</span><b>' + nv + '</b></li>' +
     '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>' +
-    '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^Todo, d/, 'd').replace(/^Desde el último envío, el/, 'desde tu último envío, el')) + '. Incluye una portada, tus registros, tus victorias y un calendario con los días en que hiciste el devocional.</p></section>';
+    '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^[DE]/, c => c.toLowerCase())) + '</p></section>';
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
   const algo = nr + nv + dh > 0;
   h += '<div class="stack">';
   h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir informe con mi consejero</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
-  h += '<p class="muted">' + (algo ? '' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
+  h += '<p class="muted">' + (algo ? '' : range === 'fechas' ? 'No hay registros, victorias ni devocionales en esas fechas. ' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
   return h;
 }
 
@@ -1283,7 +1309,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.36</p>';
+  h += '<p class="foot">Metanoia 2.37</p>';
   return h;
 }
 
@@ -1787,22 +1813,27 @@ function primeraFecha() {
   return f.length ? new Date(Math.min.apply(null, f)) : null;
 }
 function informePeriodo(range) {
-  if (range === 'ultimo' && settings.lastSent) return 'Desde el último envío, el ' + fLong.format(new Date(settings.lastSent));
+  const hoy = new Date();
+  if (range === 'fechas') { const f = fechasRango(); return rangoTexto(f.desde, f.hasta); }
+  if (range === 'ultimo' && settings.lastSent) return rangoTexto(new Date(settings.lastSent), hoy);
   const p = primeraFecha();
-  return p ? 'Todo, desde el ' + fLong.format(p) : 'Todo';
+  return p ? rangoTexto(p, hoy) : 'Todo';
 }
 // Días del período con su estado de devocional: hecho, no (había devocional y no lo marcó), sin (no había devocional o es hoy y aún no lo hace).
 const DEVO_MAX_DIAS = 120;
 function devoPeriodo(range) {
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   let start = null, nota = '';
-  if (range === 'ultimo' && settings.lastSent) { start = new Date(settings.lastSent); }
+  let fin = hoy;
+  if (range === 'fechas') { const f = fechasRango(); start = new Date(f.desde); fin = new Date(f.hasta); fin.setHours(0, 0, 0, 0); }
+  else if (range === 'ultimo' && settings.lastSent) { start = new Date(settings.lastSent); }
   else start = primeraFecha() || new Date(hoy.getTime() - 6 * 864e5);
   start.setHours(0, 0, 0, 0);
   const min = new Date(hoy); min.setDate(min.getDate() - (DEVO_MAX_DIAS - 1));
   if (start < min) { start = min; nota = 'El calendario muestra los últimos 4 meses.'; }
   const dias = [];
-  for (const d = new Date(start); d <= hoy; d.setDate(d.getDate() + 1)) {
+  if (range === 'fechas' && fin < hoy) { const m2 = new Date(fin); m2.setDate(m2.getDate() - (DEVO_MAX_DIAS - 1)); if (start < m2) { start = m2; nota = 'El calendario muestra los últimos 4 meses del período.'; } }
+  for (const d = new Date(start); d <= fin; d.setDate(d.getDate() + 1)) {
     const k = dayKey(d), hecho = !!(devosH[k] && devosH[k].hecho), disp = DEVOS ? !!DEVOS[devoKeyOf(d)] : true;
     dias.push({ fecha: new Date(d), estado: hecho ? 'hecho' : (!disp || k === dayKey(hoy)) ? 'sin' : 'no' });
   }
@@ -1833,10 +1864,10 @@ async function doInforme() {
   try { file = new File([informePDF(informeData(), logoBytes)], informeNombre(), { type: 'application/pdf' }); }
   catch (err) { console.error(err); toast('No se pudo crear el informe.'); return; }
   if (canShareFiles() && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Informe para mi consejero' }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); return; }
+    try { await navigator.share({ files: [file], title: 'Informe para mi consejero' }); if (state.range === 'fechas') { toast('Informe enviado.'); return; } markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); return; }
     catch (err) { if (err && err.name === 'AbortError') return; }
   }
-  downloadFile(file); markSent(); render(); toast('Informe descargado. Envíaselo a tu consejero desde Archivos.');
+  downloadFile(file); if (state.range !== 'fechas') { markSent(); render(); } toast('Informe descargado. Envíaselo a tu consejero desde Archivos.');
 }
 
 function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
@@ -2056,6 +2087,7 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'devo-date') { pickDevoDate(t.value); return; }
   if (t.name === 'range') { state.range = t.value; render(); return; }
+  if (t.id === 'f-desde' || t.id === 'f-hasta') { if (t.value) state[t.id === 'f-desde' ? 'fDesde' : 'fHasta'] = t.value; if (t.id === 'f-desde' && state.fHasta && state.fDesde > state.fHasta) state.fHasta = state.fDesde; render(); return; }
   if (t.name === 'vf-cat' && state.vform) { state.vform.categoria = t.value; return; }
   if (t.id === 'restore-file' && t.files && t.files[0]) {
     const fr = new FileReader(); fr.onload = () => restoreFrom(String(fr.result)); fr.readAsText(t.files[0]); t.value = '';
