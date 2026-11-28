@@ -79,6 +79,7 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .btn-primary{background:var(--accent);color:var(--accent-ink)}
 .btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .btn-ghost.danger{color:var(--danger)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
 .btn-sm{min-height:40px;font-size:15px;padding:0 14px}
 .btn-block{width:100%}
 .btn svg{width:20px;height:20px}
@@ -1429,11 +1430,11 @@ function viewAjustes() {
     '<label class="fld" for="s-v"><span>Versión de la Biblia</span><select id="s-v" data-setting="version">' + VERSIONES.map(([v, l]) => '<option value="' + v + '"' + (settings.version === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' +
     '<p class="help-sm">Se usa al abrir los pasajes en la app Biblia y en bible.com.</p>';
   const copia = cuerpo('<section class="panel"><h2>' + (cloud.user ? 'Copia en un archivo (opcional)' : 'Copia de seguridad') + '</h2><p class="muted">' +
-    (cloud.user ? 'Tus registros ya están guardados en la nube, así que no necesitas hacer copias. Si quieres, puedes guardar una en un archivo, o restaurar una copia antigua.'
+    (cloud.user ? 'Todo ya está guardado en tu cuenta. Si quieres, guarda además una copia completa en un archivo: incluye tus registros, tus victorias y tus devocionales.'
       : 'Tus registros se guardan solo en este teléfono. Si borras la app o cambias de teléfono, se pierden.' + (cloudDisponible() ? ' Para no perderlos, entra con tu cuenta (arriba) o guarda una copia de vez en cuando.' : ' Guarda una copia de vez en cuando (por ejemplo, en Archivos o enviándotela por correo).')) + '</p>' +
     '<div class="stack"><button class="btn btn-ghost" data-action="backup">Guardar copia de seguridad</button>' +
     '<label class="btn btn-ghost" for="restore-file">Restaurar desde una copia</label><input id="restore-file" class="sr-only" type="file" accept="application/json,.json"></div>' +
-    '<p class="muted">' + (settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) + '.' : 'Todavía no has guardado una copia.') + ' ' + plural(entries.length, 'registro guardado', 'registros guardados') + '.</p></section>');
+    '<p class="muted">' + (settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) + '.' : 'Todavía no has guardado una copia.') + ' Tienes ' + resumenDatos() + '.</p></section>');
   const inst = cuerpo('<section class="panel" id="instalar"><h2>Instalar en tu teléfono</h2>' +
     '<p class="muted">En este navegador:</p><ol class="steps-ol">' + pasosInstalar(navegador()).map(x => '<li>' + x + '</li>').join('') + '</ol>' +
     '<p class="muted"><strong>iPhone</strong> (Safari, Chrome u otro): abre el enlace, toca Compartir y elige «Añadir a pantalla de inicio». Si no aparece, búscalo en «Ver más».</p>' +
@@ -1448,9 +1449,9 @@ function viewAjustes() {
     (cloudDisponible() ? seccion('avisos', ICO_AJ.bell, 'Notificaciones', resAv, cuerpo(avisosHTML())) : '') +
     seccion('sobre', ICO_AJ.info, 'Sobre esta herramienta', 'Para qué sirve y privacidad', sobre + '<h3 class="acc-h">Privacidad</h3>' + priv) +
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
-    seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
+    seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.60</p>';
+  h += '<p class="foot">Metanoia 2.61</p>';
   return h;
 }
 
@@ -2050,6 +2051,24 @@ function sanitize(x) {
   return { id: s(x.id) || uid(), fecha: okDate(x.fecha) || new Date().toISOString(), creado: okDate(x.creado) || new Date().toISOString(), actualizado: okDate(x.actualizado) || new Date().toISOString(),
     situacion: s(x.situacion), pensamiento: s(x.pensamiento), citas: s(x.citas), palabra: s(x.palabra), verdad: s(x.verdad), reps: Array.isArray(x.reps) ? x.reps.map(okDate).filter(Boolean) : [] };
 }
+function resumenDatos() {
+  return plural(entries.length, 'registro', 'registros') + ', ' + plural(victorias.length, 'victoria', 'victorias') + ' y ' + plural(devoHechosList().length, 'devocional hecho', 'devocionales hechos');
+}
+async function borrarTodo() {
+  const verd = (settings.devoVerdades || []).length;
+  const body = '<p>Se borrará de este teléfono' + (cloud.user ? ' y de tu cuenta (en todos tus teléfonos)' : '') + ':</p><ul class="lines">' +
+    '<li><span>Registros</span><b>' + entries.length + '</b></li><li><span>Victorias</span><b>' + victorias.length + '</b></li>' +
+    '<li><span>Devocionales marcados</span><b>' + devoHechosList().length + '</b></li>' + (verd ? '<li><span>Verdades guardadas del devocional</span><b>' + verd + '</b></li>' : '') + '</ul>' +
+    '<p class="err">Esto no se puede deshacer.</p><p class="muted">Si quieres conservar algo, guarda antes una copia de seguridad.</p>';
+  const k = await modal('¿Borrar todo y comenzar de cero?', body, [{ key: 'del', label: 'Sí, borrar todo', cls: 'btn-danger' }, { key: 'no', label: 'Cancelar' }]);
+  if (k !== 'del') return;
+  const now = new Date().toISOString();
+  const ids = entries.map(e => e.id); entries = []; persist(); ids.forEach(markDeleted);
+  const vids = victorias.map(v => v.id); victorias = []; persistV(); vids.forEach(markVDeleted);
+  Object.keys(devosH).forEach(f => { if (devosH[f] && devosH[f].hecho) devosH[f] = { hecho: false, t: now }; }); save(K_DEVOH, devosH);
+  settings.devoVerdades = []; saveDraft(null); settingsChanged();
+  render(); toast('Listo: comenzaste de cero' + (cloud.user ? ', también en tu cuenta.' : '.'));
+}
 function restoreFrom(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { toast('Ese archivo no es una copia de Metanoia.'); return; }
@@ -2059,17 +2078,19 @@ function restoreFrom(text) {
   list.forEach(x => {
     if (!x || (!x.pensamiento && !x.situacion)) return;
     const y = sanitize(x); const cur = byId(y.id);
-    if (!cur) { entries.push(y); added++; markDirty(y.id); }
+    if (!cur) { y.actualizado = new Date().toISOString(); const tb = load(K_TOMBS, {}); delete tb[y.id]; save(K_TOMBS, tb); entries.push(y); added++; markDirty(y.id); }
     else if (y.actualizado > (cur.actualizado || '')) { Object.assign(cur, y); updated++; markDirty(y.id); }
   });
   const a = data.ajustes || {};
   ['nombre', 'consejeroNombre', 'consejeroTel', 'version'].forEach(k => { if (!settings[k] && typeof a[k] === 'string') settings[k] = a[k]; });
-  if (Array.isArray(data.victorias)) data.victorias.forEach(x => { if (!x || !x.texto) return; const y = sanitizeV(x); const cur = victorias.find(v => v.id === y.id); if (!cur) { victorias.push(y); markVDirty(y.id); } else if (y.actualizado > (cur.actualizado || '')) { Object.assign(cur, y); markVDirty(y.id); } });
+  let vAdded = 0;
+  if (Array.isArray(data.victorias)) data.victorias.forEach(x => { if (!x || !x.texto) return; const y = sanitizeV(x); const cur = victorias.find(v => v.id === y.id); if (!cur) { y.actualizado = new Date().toISOString(); const tb = load(K_VTOMBS, {}); delete tb[y.id]; save(K_VTOMBS, tb); victorias.push(y); vAdded++; markVDirty(y.id); } else if (y.actualizado > (cur.actualizado || '')) { Object.assign(cur, y); markVDirty(y.id); } });
   persistV();
-  if (data.devosHechos && typeof data.devosHechos === 'object') { Object.keys(data.devosHechos).forEach(k => { const x = data.devosHechos[k]; if (x && (!devosH[k] || (x.t || '') > (devosH[k].t || ''))) devosH[k] = x; }); save(K_DEVOH, devosH); }
+  let dv = 0; const ahora = new Date().toISOString();
+  if (data.devosHechos && typeof data.devosHechos === 'object') { Object.keys(data.devosHechos).forEach(k => { const x = data.devosHechos[k]; if (x && x.hecho && !(devosH[k] && devosH[k].hecho)) { devosH[k] = { hecho: true, t: ahora }; dv++; } }); save(K_DEVOH, devosH); scheduleSync(); }
   if (Array.isArray(a.devoVerdades)) { const have = new Set((settings.devoVerdades || []).map(v => v.key)); settings.devoVerdades = (settings.devoVerdades || []).concat(a.devoVerdades.filter(v => v && v.key && !have.has(v.key))); }
   persist(); saveSettings(); render();
-  toast('Restaurado: ' + plural(added, 'registro nuevo', 'registros nuevos') + (updated ? ' y ' + plural(updated, 'actualizado', 'actualizados') : '') + '.');
+  toast('Restaurado: ' + plural(added, 'registro', 'registros') + ', ' + plural(vAdded, 'victoria', 'victorias') + ' y ' + plural(dv, 'devocional', 'devocionales') + '.');
 }
 
 /* ---------- abrir pasajes: app Biblia (YouVersion) o bible.com ---------- */
@@ -2221,11 +2242,7 @@ document.addEventListener('click', async ev => {
       renderInstall();
       break;
     }
-    case 'wipe': {
-      const k = await modal('¿Borrar todos los registros?', '<p class="muted">Se borrarán ' + plural(entries.length, 'registro', 'registros') + ' de este teléfono. Si quieres conservarlos, guarda antes una copia de seguridad.</p>', [{ key: 'del', label: 'Borrar todo', cls: 'btn-primary' }, { key: 'no', label: 'Cancelar' }]);
-      if (k === 'del') { const ids = entries.map(e => e.id); entries = []; persist(); ids.forEach(markDeleted); saveDraft(null); render(); toast('Se borraron todos los registros' + (cloud.user ? ', también en tu cuenta.' : '.')); }
-      break;
-    }
+    case 'wipe': borrarTodo(); break;
   }
 });
 
