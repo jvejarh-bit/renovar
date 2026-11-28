@@ -331,6 +331,7 @@ body.gated .tabbar,body.gated .install{display:none}
 @media (max-width:360px){.ed-title{font-size:16px}.ed-cancel{padding:0 10px;font-size:14px}.ed-count{font-size:13px;padding:6px 9px}}
 .ed-count{justify-self:end;margin:0;padding:7px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ed-bar .steps{max-width:600px;margin:12px auto 0}
 .steps button{display:flex;flex-direction:column;gap:6px;width:100%;padding:4px 0;background:none;border:0;text-align:left;color:var(--muted);font:600 12px/1.2 var(--font-ui);cursor:pointer;overflow-wrap:anywhere}
 .steps .bar{height:5px;border-radius:3px;background:var(--line)}
 .steps .done .bar{background:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -1413,7 +1414,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.58</p>';
+  h += '<p class="foot">Metanoia 2.59</p>';
   return h;
 }
 
@@ -1497,9 +1498,9 @@ function stepFields(s, d) {
 
 function renderEditor() {
   const ed = state.editor, s = STEPS[ed.step - 1], d = ed.data;
-  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><p class="ed-title">' + (ed.id ? 'Editando' : 'Registrando') + '</p><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header></div>' +
+  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><span></span><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header>' +
+    '<ol class="steps" aria-label="Pasos">' + STEPS.map(x => '<li><button type="button" data-action="ed-go" data-step="' + x.n + '" class="' + (x.n === ed.step ? 'cur ' : '') + (stepFilled(d, x) ? 'done' : '') + '"' + (x.n === ed.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
     '<div class="ed">' +
-    '<ol class="steps" aria-label="Pasos">' + STEPS.map(x => '<li><button type="button" data-action="ed-go" data-step="' + x.n + '" class="' + (x.n === ed.step ? 'cur ' : '') + (stepFilled(d, x) ? 'done' : '') + '"' + (x.n === ed.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol>' +
     (ed.restored && ed.step === 1 ? '<p class="note">Recuperamos el borrador que dejaste a medias. <button class="link" data-action="ed-reset">Empezar de cero</button></p>' : '') +
     '<section class="ed-step"><p class="ed-n" aria-hidden="true">' + s.n + '</p><h2 id="ed-h" tabindex="-1">' + s.title + '</h2><p class="help">' + s.help + '</p>' + stepFields(s, d) + '<p class="err" id="ed-err" role="alert"></p></section>' +
     '<div class="ed-nav">' + (ed.step > 1 ? '<button class="btn btn-ghost" data-action="ed-prev">Atrás</button>' : '<span></span>') +
