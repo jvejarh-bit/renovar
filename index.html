@@ -272,6 +272,14 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .chip-opt input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .mine-actions{display:flex;gap:16px;flex-wrap:wrap}
 body.editing #app,body.editing .tabbar{display:none}
+body.gated .tabbar,body.gated .install{display:none}
+.gate{max-width:440px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 4px 40px;display:grid;gap:18px}
+.gate-head{display:grid;justify-items:center;gap:10px;text-align:center}
+.gate-head img{width:76px;height:76px;border-radius:18px}
+.gate-head h1{margin:0;font-size:26px}
+.gate-head p{margin:0}
+.gate .btn{width:100%}
+.gate-swap{text-align:center}
 .ed{max-width:600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) calc(24px + var(--sb)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 /* barra superior del editor: fondo sólido para que no se mezcle con la barra de estado ni con el texto al hacer scroll */
 .ed-bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 18px -14px rgba(0,0,0,.45);padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
@@ -1309,7 +1317,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre esta herramienta</h2><p class="muted">Dios nos llama a ser transformados por la renovación de nuestra mente. Este registro te ayuda a vivirlo: reconocer lo que te dices en los momentos difíciles, llevarlo a la luz de la Palabra y responder con la verdad de Dios. Es llevar cautivo cada pensamiento a la obediencia a Cristo.</p><p class="muted">El cambio no depende de tu fuerza de voluntad. Es obra del Espíritu Santo, que usa la Palabra para hacernos cada día más parecidos a Cristo. Por eso, cuando un pensamiento vuelva, regístralo otra vez: cada respuesta en fe afirma el camino nuevo.</p><p class="muted">No caminas solo: tu consejero te acompaña, y el que comenzó en ti la buena obra la terminará.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5; 2 Corintios 3:18; Filipenses 1:6') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.42</p>';
+  h += '<p class="foot">Metanoia 2.43</p>';
   return h;
 }
 
@@ -1322,6 +1330,9 @@ function viewTab() {
 }
 
 function render() {
+  const g = gateStep();
+  document.body.classList.toggle('gated', !!g);
+  if (g) { renderGate(g); return; }
   $('#main').innerHTML = state.view === 'detalle' ? viewDetalle() : viewTab();
   document.querySelectorAll('.tabbar a').forEach(a => {
     if (a.dataset.tab === state.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -2039,6 +2050,11 @@ document.addEventListener('click', async ev => {
     case 'hide-cuenta': settings.cuentaAvisoCerrado = true; saveSettings(); render(); break;
     case 'cuenta-entrar': case 'cuenta-crear': cuentaIngresar(a === 'cuenta-crear'); break;
     case 'cuenta-olvide': cuentaOlvide(); break;
+    case 'gate-enviar': gateEnviar(); break;
+    case 'gate-olvide': gateOlvide(); break;
+    case 'gate-nombre': gateNombre(); break;
+    case 'gate-modo': gateModo = gateModo === 'crear' ? 'entrar' : 'crear'; render(); { const f = $('#g-nombre') || $('#g-email'); if (f) f.focus(); } break;
+    case 'gate-reintentar': cloud.error = ''; render(); initCloud(); break;
     case 'cuenta-sync': syncNow(true); break;
     case 'cuenta-salir': cuentaSalir(); break;
     case 'install-close': try { sessionStorage.setItem(K_INSTALL, '1'); } catch (e) {} renderInstall(); break;
@@ -2071,6 +2087,7 @@ document.addEventListener('input', ev => {
     return;
   }
   if (t.dataset.setting) {
+    if (t.dataset.setting === 'nombre' && !t.value.trim() && gateStep() === null && cloudDisponible() && !inFrame) return; // el nombre es obligatorio
     settings[t.dataset.setting] = t.value;
     if (t.dataset.setting === 'consejeroNombre' || t.dataset.setting === 'consejeroTel') settings.consejeroEditado = true;
     settingsChanged();
@@ -2098,6 +2115,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && $('#modal').innerHTML) closeModal('__esc');
   if (ev.key === 'Enter' && ev.target.id === 'f-ref-nuevo') { ev.preventDefault(); addTypedRefs(); }
+  if (ev.key === 'Enter' && /^g-/.test(ev.target.id || '')) { ev.preventDefault(); if (ev.target.id === 'g-solo-nombre') gateNombre(); else gateEnviar(); }
 });
 
 /* ---------- aviso para instalar la app (iPhone, Android y cualquier navegador) ---------- */
@@ -2305,7 +2323,8 @@ async function syncNow(full) {
     cloud.syncing = false; saveSettings();
     const a = document.activeElement;
     const escribiendo = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
-    if (cambiosLocales && !state.editor && !escribiendo) render(); else refreshCuenta();
+    if (document.body.classList.contains('gated') && !escribiendo) render();
+    else if (cambiosLocales && !state.editor && !escribiendo) render(); else refreshCuenta();
   }
 }
 
@@ -2356,27 +2375,112 @@ async function cuentaOlvide() {
   catch (e) { if (err) err.textContent = errorTexto(e); }
 }
 async function cuentaSalir() {
-  const k = await modal('¿Cerrar sesión?', '<p class="muted">Tus registros siguen guardados en tu cuenta. Puedes dejarlos también en este teléfono o borrarlos de aquí (por ejemplo, si el teléfono no es tuyo).</p>',
+  const k = await modal('¿Cerrar sesión?', '<p class="muted">Tus registros siguen guardados en tu cuenta. Para volver a usar la app tendrás que entrar de nuevo. Puedes dejarlos también en este teléfono o borrarlos de aquí (por ejemplo, si el teléfono no es tuyo).</p>',
     [{ key: 'salir', label: 'Cerrar sesión', cls: 'btn-primary' }, { key: 'borrar', label: 'Cerrar sesión y borrar de este teléfono' }, { key: 'no', label: 'Cancelar' }]);
   if (k !== 'salir' && k !== 'borrar') return;
   if (load(K_PEND, []).length || load(K_VPEND, []).length) await syncNow(false);
   const api = await cloudApi().catch(() => null);
   try { if (api) await api.signOut(); } catch (e) {}
-  cloud.user = null; settings.lastSync = null;
+  cloud.user = null; settings.lastSync = null; settings.cuentaUid = null;
   if (k === 'borrar') { entries = []; persist(); save(K_DRAFT, null); save(K_DRAFT_TS, ''); victorias = []; persistV(); devosH = {}; save(K_DEVOH, {}); }
   save(K_PEND, []); save(K_TOMBS, {}); save(K_VPEND, []); save(K_VTOMBS, {}); saveSettings();
   render(); toast(k === 'borrar' ? 'Sesión cerrada y registros quitados de este teléfono.' : 'Sesión cerrada.');
 }
+/* ---------- acceso obligatorio: cuenta y nombre ---------- */
+// Para usar la app hay que tener cuenta y nombre. Lo que ya está en el teléfono no se toca:
+// al entrar o crear la cuenta, los registros de aquí se suben a ella.
+let gateModo = 'crear';
+function gateStep() {
+  if (!cloudDisponible() || inFrame || window.__metanoiaSinCuenta) return null;
+  const nombre = (settings.nombre || '').trim();
+  if (!cloud.ready) return (settings.cuentaUid && nombre) ? null : 'cargando';
+  if (!cloud.user) return 'cuenta';
+  if (!nombre) return (cloud.lastFull || cloud.error) && !cloud.syncing ? 'nombre' : 'trayendo';
+  return null;
+}
+function localResumen() {
+  const n = entries.length, v = victorias.length;
+  if (!n && !v) return '';
+  const partes = [];
+  if (n) partes.push(n + (n === 1 ? ' registro' : ' registros'));
+  if (v) partes.push(v + (v === 1 ? ' victoria' : ' victorias'));
+  return partes.join(' y ');
+}
+function renderGate(g) {
+  const keep = {}; ['g-nombre', 'g-email', 'g-pass', 'g-solo-nombre'].forEach(id => { const el = $('#' + id); if (el) keep[id] = el.value; });
+  const head = (t, sub) => '<div class="gate-head"><img src="icon-192.png" alt=""><h1>' + t + '</h1>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + '</div>';
+  let h = '<div class="gate">';
+  if (g === 'cargando' || g === 'trayendo') {
+    const off = !navigator.onLine || (g === 'cargando' && cloud.error);
+    h += head('Metanoia', g === 'trayendo' ? 'Trayendo tus registros…' : off ? 'Necesitas internet para entrar a tu cuenta. Conéctate y vuelve a abrir la app.' : 'Cargando…');
+    if (g === 'cargando' && localResumen()) h += '<p class="muted" style="text-align:center">Tus ' + esc(localResumen()) + ' siguen guardados en este teléfono.</p>';
+    if (off) h += '<button class="btn btn-primary" data-action="gate-reintentar">Reintentar</button>';
+  } else if (g === 'nombre') {
+    h += head('¿Cómo te llamas?', 'Tu nombre aparece en los informes que envías a tu consejero.') +
+      '<section class="panel"><label class="fld" for="g-solo-nombre"><span>Tu nombre</span><input id="g-solo-nombre" type="text" autocomplete="name" autocapitalize="words"></label>' +
+      '<p class="err" id="g-err" role="alert"></p><button class="btn btn-primary" data-action="gate-nombre">Continuar</button></section>';
+  } else {
+    const crear = gateModo === 'crear', loc = localResumen();
+    h += head('Bienvenido a Metanoia', crear ? 'Para usar la app, crea tu cuenta. Así tus registros quedan guardados y los recuperas si cambias de teléfono.' : 'Entra con el correo y la contraseña de tu cuenta.');
+    if (loc) h += '<div class="banner"><p><strong>Tus registros están a salvo</strong>Tienes ' + esc(loc) + ' en este teléfono. No se pierden: al ' + (crear ? 'crear tu cuenta' : 'entrar') + ' se guardan en ella.</p></div>';
+    h += '<section class="panel">' +
+      (crear ? '<label class="fld" for="g-nombre"><span>Tu nombre</span><input id="g-nombre" type="text" autocomplete="name" autocapitalize="words"></label>' : '') +
+      '<label class="fld" for="g-email"><span>Correo</span><input id="g-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
+      '<label class="fld" for="g-pass"><span>Contraseña' + (crear ? ' (al menos 6 caracteres)' : '') + '</span><input id="g-pass" type="password" autocomplete="' + (crear ? 'new-password' : 'current-password') + '"></label>' +
+      '<p class="err" id="g-err" role="alert"></p>' +
+      '<button class="btn btn-primary" data-action="gate-enviar">' + (crear ? 'Crear mi cuenta' : 'Entrar') + '</button>' +
+      (crear ? '' : '<button class="link" data-action="gate-olvide">Olvidé mi contraseña</button>') +
+      '</section><p class="gate-swap muted">' + (crear ? '¿Ya tienes cuenta? ' : '¿No tienes cuenta? ') + '<button class="link" data-action="gate-modo">' + (crear ? 'Entrar' : 'Crear una cuenta') + '</button></p>' +
+      '<p class="help-sm">' + PRIVACIDAD_NUBE + '</p>';
+  }
+  h += '</div>';
+  $('#main').innerHTML = h;
+  if (!('g-nombre' in keep) && $('#g-nombre')) $('#g-nombre').value = settings.nombre || '';
+  Object.keys(keep).forEach(id => { const el = $('#' + id); if (el) el.value = keep[id]; });
+}
+async function gateEnviar() {
+  const crear = gateModo === 'crear';
+  const nombre = ((($('#g-nombre') || {}).value) || '').trim().replace(/\s+/g, ' ');
+  const email = ((($('#g-email') || {}).value) || '').trim(), pass = ($('#g-pass') || {}).value || '';
+  const err = $('#g-err'); const fail = m => { if (err) err.textContent = m; };
+  if (crear && !nombre) { fail('Escribe tu nombre.'); return; }
+  if (!email || !pass) { fail('Escribe tu correo y tu contraseña.'); return; }
+  const api = await cloudApi().catch(() => null); if (!api) { fail('Necesitas internet para entrar a tu cuenta.'); return; }
+  fail(''); const btns = document.querySelectorAll('.gate button'); btns.forEach(b => b.disabled = true);
+  try {
+    if (crear) { settings.nombre = nombre; settingsChanged(); }
+    await (crear ? api.signUp(email, pass) : api.signIn(email, pass));
+    toast(crear ? 'Cuenta creada' + (entries.length ? '. Tus registros se están guardando en ella.' : '.') : 'Entraste a tu cuenta.');
+  } catch (e) {
+    fail(errorTexto(e)); btns.forEach(b => b.disabled = false);
+  }
+}
+async function gateOlvide() {
+  const email = ((($('#g-email') || {}).value) || '').trim(); const err = $('#g-err');
+  if (!email) { if (err) err.textContent = 'Escribe tu correo arriba y vuelve a tocar «Olvidé mi contraseña».'; return; }
+  const api = await cloudApi().catch(() => null); if (!api) return;
+  try { await api.reset(email); toast('Te enviamos un correo para crear una contraseña nueva. Revisa también la carpeta de spam.'); }
+  catch (e) { if (err) err.textContent = errorTexto(e); }
+}
+function gateNombre() {
+  const n = ((($('#g-solo-nombre') || {}).value) || '').trim().replace(/\s+/g, ' ');
+  if (!n) { const err = $('#g-err'); if (err) err.textContent = 'Escribe tu nombre.'; return; }
+  settings.nombre = n; settingsChanged(); render();
+}
+
+let cloudIniciado = false;
 async function initCloud() {
   if (!cloudDisponible() || inFrame) return;
   let api = null;
   try { api = await cloudApi(); } catch (e) { cloud.error = errorTexto(e); }
-  if (!api) { if (state.tab === 'ajustes') render(); return; }
-  cloud.ready = true;
+  if (!api) { cloud.api = null; render(); return; }
+  cloud.ready = true; cloud.error = '';
+  if (cloudIniciado) return; cloudIniciado = true;
   let primera = true;
   api.onUser(u => {
     const antes = cloud.user ? cloud.user.uid : null;
     cloud.user = u;
+    if ((u ? u.uid : null) !== (settings.cuentaUid || null)) { settings.cuentaUid = u ? u.uid : null; saveSettings(); }
     if (u && u.uid !== antes) syncNow(true);
     if (primera || (u ? u.uid : null) !== antes) { primera = false; if (!state.editor) render(); }
   });
@@ -2384,6 +2488,7 @@ async function initCloud() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user && Date.now() - cloud.lastFull > 60000) syncNow(true); });
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
+window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
 
 /* ---------- inicio ---------- */
 const h0 = location.hash.slice(1);
