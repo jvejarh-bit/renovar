@@ -106,6 +106,9 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;color:var(--muted)}
 .search:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
 .search svg{width:20px;height:20px}
+.search-x{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font:600 20px/1 var(--font-ui);display:grid;place-items:center;padding:0 0 2px;cursor:pointer;margin-right:-4px}
+.search input:placeholder-shown + .search-x{display:none}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 .search input{border:0;background:transparent;flex:1;font:17px var(--font-ui);color:var(--ink);min-height:46px;outline:none;min-width:0}
 
 /* lista de registros */
@@ -962,7 +965,7 @@ function viewRegistros() {
   h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.plus + '<span>Nuevo registro</span></button>';
   h += weekStrip();
   if (!entries.length) return h + exampleCard();
-  h += '<label class="search" for="q">' + ICON.search + '<span class="sr-only">Buscar en mis registros</span><input id="q" type="search" placeholder="Buscar en mis registros" value="' + esc(state.q) + '" autocomplete="off" enterkeyhint="search"></label>';
+  h += '<label class="search" for="q">' + ICON.search + '<span class="sr-only">Buscar en mis registros</span><input id="q" type="search" placeholder="Buscar en mis registros" value="' + esc(state.q) + '" autocomplete="off" enterkeyhint="search"><button type="button" class="search-x" data-action="search-clear" aria-label="Borrar búsqueda">×</button></label>';
   h += '<div id="groups" style="display:grid;gap:14px">' + groupsHTML() + '</div>';
   return h;
 }
@@ -1280,7 +1283,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.35</p>';
+  h += '<p class="foot">Metanoia 2.36</p>';
   return h;
 }
 
@@ -1997,6 +2000,7 @@ document.addEventListener('click', async ev => {
     case 'add-typed-ref': if (!addTypedRefs()) { const i = $('#f-ref-nuevo'); if (i) i.focus(); } break;
     case 'help': await modal('Ayuda urgente', helpHTML(), [{ key: 'close', label: 'Volver', cls: 'btn-primary' }]); break;
     case 'informe': doInforme(); break;
+    case 'search-clear': { const i = b.parentElement.querySelector('input'); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } break; }
     case 'backup': doBackup(); break;
     case 'go-install': goTab('ajustes', true); setTimeout(() => { const el = $('#instalar'); if (el) el.scrollIntoView(); }, 0); break;
     case 'hide-install': settings.installHidden = true; saveSettings(); render(); break;
