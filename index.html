@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Metanoia</title>
-<meta name="description" content="Registro dialogo interno: renovando la mente">
+<meta name="description" content="Dialogo interno: renovando la mente">
 <meta property="og:title" content="Metanoia">
-<meta property="og:description" content="Registro dialogo interno: renovando la mente">
+<meta property="og:description" content="Dialogo interno: renovando la mente">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#F1F4F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1613" media="(prefers-color-scheme: dark)">
@@ -998,7 +998,7 @@ function groupsHTML() {
 }
 
 function viewRegistros() {
-  let h = '<header class="top"><h1>Registro dialogo interno</h1></header>';
+  let h = '<header class="top"><h1>Dialogo interno</h1></header>';
   h += banners();
   h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.plus + '<span>Nuevo registro</span></button>';
   h += weekStrip();
@@ -1368,7 +1368,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.46</p>';
+  h += '<p class="foot">Metanoia 2.47</p>';
   return h;
 }
 
@@ -1703,7 +1703,7 @@ function informePDF(data, logo) {
   if (doc.logo) { doc.image(M, doc.y, L, L); }
   const tx = doc.logo ? M + L + 16 : M;
   doc.text(tx, doc.y + 30, 'Metanoia', 'b', 26, C.accent);
-  doc.text(tx, doc.y + 50, W('Registro dialogo interno · Informe para el consejero'), 'r', 11, C.muted);
+  doc.text(tx, doc.y + 50, W('Dialogo interno · Informe para el consejero'), 'r', 11, C.muted);
   doc.y += L + 18;
   doc.line(M, doc.y, M + CW, doc.y, C.accent, 1.4);
   doc.y += 16;
