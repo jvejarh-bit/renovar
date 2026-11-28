@@ -902,7 +902,7 @@ function groupsHTML() {
 }
 
 function viewRegistros() {
-  let h = '<header class="top"><p class="eyebrow">Metanoia · Romanos 12:2</p><h1 class="h1-app">Registro de Dialogo Interno</h1></header>';
+  let h = '<header class="top"><h1 class="h1-app">Registro de Dialogo Interno</h1></header>';
   h += banners();
   h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.plus + '<span>Nuevo registro</span></button>';
   h += weekStrip();
@@ -1136,7 +1136,7 @@ function viewEnviar() {
   if (state.range === 'ultimo' && !settings.lastSent) state.range = '7';
   const opts = [['ultimo', 'Desde el último'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['todo', 'Todos']];
   const n = entriesInRange(state.range).length;
-  let h = '<header class="top"><p class="eyebrow">Metanoia · para la próxima sesión</p><h1>Enviar a mi consejero</h1><p class="lead">Elige qué registros enviar. Se abrirá el menú Compartir para mandarlos por WhatsApp, correo o Mensajes.</p></header>';
+  let h = '<header class="top"><h1>Enviar a mi consejero</h1><p class="lead">Elige qué registros enviar. Se abrirá el menú Compartir para mandarlos por WhatsApp, correo o Mensajes.</p></header>';
   h += '<fieldset class="seg"><legend class="sr-only">Qué registros enviar</legend>' + opts.map(([v, l]) => {
     const dis = v === 'ultimo' && !settings.lastSent;
     return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (state.range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
@@ -1194,7 +1194,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>';
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.16</p>';
+  h += '<p class="foot">Metanoia 2.17</p>';
   return h;
 }
 
