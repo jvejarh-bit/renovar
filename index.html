@@ -1315,7 +1315,7 @@ function viewEnviar() {
   h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
     '<li><span>Victorias</span><b>' + nv + '</b></li>' +
-    '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>' +
+    (dh === 0 && nr + nv === 0 ? '<li><span class="muted">Aún no has marcado devocionales</span></li></ul>' : '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>') +
     '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^[DE]/, c => c.toLowerCase())) + '</p></section>';
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
   const algo = nr + nv + dh > 0;
@@ -1384,7 +1384,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.48</p>';
+  h += '<p class="foot">Metanoia 2.49</p>';
   return h;
 }
 
@@ -1894,8 +1894,14 @@ function informePeriodo(range) {
   const hoy = new Date();
   if (range === 'fechas') { const f = fechasRango(); return rangoTexto(f.desde, f.hasta); }
   if (range === 'ultimo' && settings.lastSent) return rangoTexto(new Date(settings.lastSent), hoy);
-  const p = primeraFecha();
+  const p = inicioTodo();
   return p ? rangoTexto(p, hoy) : 'Todo';
+}
+// Inicio del período «Todo»: el primer dato o la creación de la cuenta, lo que sea antes.
+function inicioTodo() {
+  const cta = cloud.user && cloud.user.creado ? new Date(cloud.user.creado) : null;
+  const cands = [primeraFecha(), cta && !isNaN(cta) && cta <= new Date() ? cta : null].filter(Boolean);
+  return cands.length ? new Date(Math.min.apply(null, cands)) : null;
 }
 // Días del período con su estado de devocional: hecho, no (había devocional y no lo marcó), sin (no había devocional o es hoy y aún no lo hace).
 const DEVO_MAX_DIAS = 120;
@@ -1905,7 +1911,10 @@ function devoPeriodo(range) {
   let fin = hoy;
   if (range === 'fechas') { const f = fechasRango(); start = new Date(f.desde); fin = new Date(f.hasta); fin.setHours(0, 0, 0, 0); }
   else if (range === 'ultimo' && settings.lastSent) { start = new Date(settings.lastSent); }
-  else start = primeraFecha() || new Date(hoy.getTime() - 6 * 864e5);
+  else {
+    // «Todo»: desde el primer dato o desde que se creó la cuenta (lo que sea antes).
+    start = inicioTodo() || new Date(hoy.getTime() - 6 * 864e5);
+  }
   start.setHours(0, 0, 0, 0);
   const min = new Date(hoy); min.setDate(min.getDate() - (DEVO_MAX_DIAS - 1));
   if (start < min) { start = min; nota = 'El calendario muestra los últimos 4 meses.'; }
@@ -2276,7 +2285,7 @@ async function cloudApi() {
   const auth = fau.getAuth(app); auth.languageCode = 'es';
   const db = ffs.getFirestore(app);
   cloud.api = {
-    onUser: cb => fau.onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, email: u.email } : null)),
+    onUser: cb => fau.onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, email: u.email, creado: (u.metadata && u.metadata.creationTime) || null } : null)),
     signIn: (e, p) => fau.signInWithEmailAndPassword(auth, e, p),
     signUp: (e, p) => fau.createUserWithEmailAndPassword(auth, e, p),
     reset: e => fau.sendPasswordResetEmail(auth, e),
