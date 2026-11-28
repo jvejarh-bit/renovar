@@ -207,7 +207,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .foot{color:var(--muted);font-size:13px;text-align:center}
 
 /* barra inferior */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:3px max(8px,env(safe-area-inset-right)) max(3px,var(--sb)) max(8px,env(safe-area-inset-left))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:3px max(8px,env(safe-area-inset-right)) max(3px,var(--sb)) max(8px,env(safe-area-inset-left))}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;color:var(--muted);text-decoration:none;font:600 11px/1.2 var(--font-ui)}
 .tabbar a[aria-current="page"]{color:var(--accent)}
 
@@ -238,6 +238,21 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-ora{font-style:italic}
 .devo-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .devo-saved{color:var(--accent)}
+.vict-card{display:grid;gap:6px;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit}
+.vict-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.vict-cat{font:700 12px/1.2 var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.vict-date{font-size:13px;color:var(--muted)}
+.vict-card p{margin:0;font-size:16px;line-height:1.5}
+.vict-card .muted{font-size:15px}
+.vict-list{display:grid;gap:10px}
+.devo-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.devo-stats b{display:block;font:700 26px/1.1 var(--font-ui);color:var(--accent)}
+.devo-stats span{font-size:13px;color:var(--muted)}
+.vcats{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
+.chip-opt{position:relative;cursor:pointer}
+.chip-opt input{position:absolute;opacity:0;pointer-events:none}
+.chip-opt span{display:inline-block;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:600 14px/1 var(--font-ui);color:var(--ink)}
+.chip-opt input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .mine-actions{display:flex;gap:16px;flex-wrap:wrap}
 body.editing #app,body.editing .tabbar{display:none}
 .ed{max-width:600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) calc(24px + var(--sb)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
@@ -335,6 +350,7 @@ body.install-on #toast{bottom:calc(64px + var(--install-h,0px) + var(--sb))}
 <nav class="tabbar" aria-label="Secciones">
   <a href="#registros" data-tab="registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span>Registros</span></a>
   <a href="#verdades" data-tab="verdades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 7v6M9 10h6"/></svg><span>Verdades</span></a>
+  <a href="#victorias" data-tab="victorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>Victorias</span></a>
   <a href="#enviar" data-tab="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/></svg><span>Enviar</span></a>
   <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a>
 </nav>
@@ -716,6 +732,11 @@ const ICON = {
 const K_ENTRIES = 'renovar.registros.v1';
 const K_SETTINGS = 'renovar.ajustes.v1';
 const K_DRAFT = 'renovar.borrador.v1';
+const K_DRAFT_TS = 'renovar.borrador-act.v1';
+const K_VICT = 'renovar.victorias.v1';
+const K_VPEND = 'renovar.victorias-pend.v1';
+const K_VTOMBS = 'renovar.victorias-borradas.v1';
+const K_DEVOH = 'renovar.devos-hechos.v1';
 const mem = {};
 let storageOK = true;
 try { localStorage.setItem('renovar.prueba', '1'); localStorage.removeItem('renovar.prueba'); } catch (e) { storageOK = false; }
@@ -750,10 +771,17 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
   settings.consejeroNombre = CONSEJERO.nombre; settings.consejeroTel = CONSEJERO.tel; save(K_SETTINGS, settings);
 }
 
-const TABS = ['registros', 'verdades', 'enviar', 'ajustes'];
-const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null };
+const TABS = ['registros', 'verdades', 'victorias', 'enviar', 'ajustes'];
+const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, sendKind: 'registros', rangeV: settings.lastSentVict ? 'ultimo' : 'todo', vform: null };
 
 function persist() { save(K_ENTRIES, entries); }
+// Borrador del registro en curso: se guarda aquí y también en la cuenta.
+function saveDraft(d) { save(K_DRAFT, d); save(K_DRAFT_TS, new Date().toISOString()); scheduleSync(); }
+// Victorias del aconsejado y devocionales hechos (también se sincronizan).
+let victorias = load(K_VICT, []);
+if (!Array.isArray(victorias)) victorias = [];
+function persistV() { save(K_VICT, victorias); }
+let devosH = load(K_DEVOH, {}) || {};
 function saveSettings() { save(K_SETTINGS, settings); }
 
 /* ---------- utilidades ---------- */
@@ -979,10 +1007,19 @@ function devoCardHTML() {
   const t = devoToday(); if (!t) return '';
   const d = DEVOS[t.key];
   return '<section><h2 class="sec-h">Devocional</h2><button type="button" class="devo-card" data-action="devo-open" data-key="' + t.key + '">' +
-    '<span class="devo-date">' + esc(cap(fDay.format(devoDate(t.key)))) + '</span><span class="devo-title">' + esc(d.titulo) + '</span><span class="devo-ref">Lee: ' + esc(d.lee) + '</span><span class="devo-spoiler">' + esc(spoiler(d.reflexion[0])) + '</span><span class="devo-go">Seguir leyendo →</span></button></section>';
+    '<span class="devo-date">' + esc(cap(fDay.format(devoDate(t.key)))) + (devoHecho(t.key) ? ' · ✓ Hecho' : '') + '</span><span class="devo-title">' + esc(d.titulo) + '</span><span class="devo-ref">Lee: ' + esc(d.lee) + '</span><span class="devo-spoiler">' + esc(spoiler(d.reflexion[0])) + '</span><span class="devo-go">Seguir leyendo →</span></button></section>';
 }
 // Un adelanto del devocional: el comienzo de la reflexión, cortado en una palabra completa.
 function spoiler(t) { t = String(t || ''); if (t.length <= 150) return t; return t.slice(0, 150).replace(/[\s,;:.]+\S*$/, '') + '…'; }
+function devoFecha(key) { const d = devoDate(key); return d.getFullYear() + '-' + key; }
+function devoHecho(key) { const x = devosH[devoFecha(key)]; return !!(x && x.hecho); }
+function toggleDevoHecho() {
+  const f = devoFecha(state.devo), now = !devoHecho(state.devo);
+  devosH[f] = { hecho: now, t: new Date().toISOString() }; save(K_DEVOH, devosH); scheduleSync();
+  toast(now ? '¡Bien! Devocional marcado como hecho. Lo verás en «Victorias».' : 'Devocional desmarcado.');
+  renderDevo();
+}
+function devoHechosList() { return Object.keys(devosH).filter(k => devosH[k] && devosH[k].hecho).sort(); }
 function devoSaved(key) { return (settings.devoVerdades || []).some(v => v.key === key); }
 function showDevo(key) {
   if (!DEVOS || !DEVOS[key]) return;
@@ -1003,6 +1040,8 @@ function renderDevo() {
   h += '<div class="devo-sec"><span class="ex-l">Pregunta para el corazón</span><p>' + esc(d.pregunta) + '</p></div>';
   h += '<div class="devo-sec"><span class="ex-l">Paso de fe</span><p>' + esc(d.paso) + '</p></div>';
   h += '<div class="devo-sec"><span class="ex-l">Oración</span><p class="devo-ora">' + esc(d.oracion) + '</p></div>';
+  const hecho = devoHecho(key);
+  h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? '✓ Devocional hecho' : 'Marcar como hecho') + '</button>';
   h += '<button type="button" class="btn btn-ghost" data-action="devo-registro">Hacer un registro con esto</button>';
   h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
   h += '</article></div>';
@@ -1058,10 +1097,71 @@ function viewVerdades() {
   return h;
 }
 
-function rangeInfo(range) {
+/* ---------- victorias ---------- */
+const VCATS = ['Tentación vencida', 'Respondí en fe', 'Oración contestada', 'Obedecí a Dios', 'Reconciliación', 'Otra'];
+function sanitizeV(x) {
+  const s = v => typeof v === 'string' ? v : '';
+  const okDate = v => { const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
+  return { id: s(x.id) || uid(), fecha: okDate(x.fecha) || new Date().toISOString(), creado: okDate(x.creado) || new Date().toISOString(), actualizado: okDate(x.actualizado) || new Date().toISOString(),
+    categoria: s(x.categoria) || 'Otra', texto: s(x.texto), gracia: s(x.gracia) };
+}
+function markVDirty(id) { const p = load(K_VPEND, []); if (!p.includes(id)) { p.push(id); save(K_VPEND, p); } scheduleSync(); }
+function markVDeleted(id) { const t = load(K_VTOMBS, {}); t[id] = new Date().toISOString(); save(K_VTOMBS, t); markVDirty(id); }
+function racha() {
+  const set = new Set(devoHechosList()); const d = new Date(); let n = 0;
+  const k = x => x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate());
+  if (!set.has(k(d))) d.setDate(d.getDate() - 1);
+  while (set.has(k(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function devoResumenHTML() {
+  const list = devoHechosList(), now = new Date();
+  const mes = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+  const h = '<section class="panel"><h2>Devocionales hechos</h2>';
+  if (!list.length) return h + '<p class="muted">Cuando termines de leer el devocional, toca «Marcar como hecho». Aquí verás cuántos llevas.</p></section>';
+  return h + '<div class="devo-stats"><div><b>' + list.filter(x => x.startsWith(mes)).length + '</b><span>este mes</span></div><div><b>' + racha() + '</b><span>días seguidos</span></div><div><b>' + list.length + '</b><span>en total</span></div></div></section>';
+}
+function viewVictorias() {
+  let h = '<header class="top"><h1>Victorias</h1></header>';
+  h += '<button class="btn btn-primary btn-block" data-action="vict-new">' + ICON.plus + '<span>Nueva victoria</span></button>';
+  h += devoResumenHTML();
+  const list = victorias.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  if (!list.length) return h + '<p class="panel muted">Anota aquí dónde viste a Dios obrar: una tentación vencida, una respuesta en fe, una oración contestada. Son recordatorios de su fidelidad, y puedes enviárselas a tu consejero desde «Enviar».</p>';
+  const fMes = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' });
+  let cur = '';
+  list.forEach(v => {
+    const m = cap(fMes.format(new Date(v.fecha)));
+    if (m !== cur) { if (cur) h += '</div></section>'; cur = m; h += '<section><h2 class="sec-h">' + esc(m) + '</h2><div class="vict-list">'; }
+    h += '<button type="button" class="vict-card" data-action="vict-edit" data-id="' + esc(v.id) + '"><span class="vict-top"><span class="vict-cat">' + esc(v.categoria) + '</span><span class="vict-date">' + esc(dayLabel(v.fecha)) + '</span></span><p>' + nl(v.texto) + '</p>' + (v.gracia ? '<p class="muted">' + nl(v.gracia) + '</p>' : '') + '</button>';
+  });
+  return h + '</div></section>';
+}
+async function victForm(id) {
+  const v = id ? victorias.find(x => x.id === id) : null;
+  if (id && !v) return;
+  state.vform = { categoria: v ? v.categoria : VCATS[0], texto: v ? v.texto : '', gracia: v ? v.gracia : '' };
+  const body = '<fieldset class="vcats"><legend class="sr-only">Tipo de victoria</legend>' + VCATS.map(c => '<label class="chip-opt"><input type="radio" name="vf-cat" value="' + esc(c) + '"' + (state.vform.categoria === c ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') + '</fieldset>' +
+    '<label class="fld"><span>¿Qué pasó?</span><textarea data-vf="texto" rows="4" placeholder="Ej.: Me criticaron y, en vez de responder con enojo, hablé con calma.">' + esc(state.vform.texto) + '</textarea></label>' +
+    '<label class="fld"><span>¿Cómo viste a Dios obrar? (opcional)</span><textarea data-vf="gracia" rows="3" placeholder="Ej.: Recordé Proverbios 15:1 y oré antes de hablar.">' + esc(state.vform.gracia) + '</textarea></label>';
+  const actions = [{ key: 'save', label: 'Guardar', cls: 'btn-primary' }].concat(v ? [{ key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }] : [], [{ key: 'cancel', label: 'Cancelar' }]);
+  const k = await modal(v ? 'Editar victoria' : 'Nueva victoria', body, actions);
+  const f = state.vform; state.vform = null;
+  if (k === 'save') {
+    if (!f.texto.trim()) { toast('Escribe qué pasó para guardar la victoria.'); return; }
+    const now = new Date().toISOString();
+    if (v) { Object.assign(v, { categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim(), actualizado: now }); markVDirty(v.id); }
+    else { const nv = sanitizeV({ id: uid(), fecha: now, creado: now, actualizado: now, categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim() }); victorias.push(nv); markVDirty(nv.id); }
+    persistV(); render(); toast(v ? 'Victoria actualizada.' : 'Victoria guardada. ¡Gloria a Dios!');
+  } else if (k === 'del' && v) {
+    victorias = victorias.filter(x => x.id !== v.id); persistV(); markVDeleted(v.id); render(); toast('Victoria eliminada.');
+  }
+}
+
+function rangeInfo(range, kind) {
   const now = new Date();
-  if (range === 'todo') return { from: null, label: 'Todos los registros' };
-  if (range === 'ultimo' && settings.lastSent) return { from: new Date(settings.lastSent), byUpdate: true, label: 'Desde el último (' + fShort.format(new Date(settings.lastSent)) + ')' };
+  const last = kind === 'victorias' ? settings.lastSentVict : settings.lastSent;
+  if (range === 'todo') return { from: null, label: kind === 'victorias' ? 'Todas las victorias' : 'Todos los registros' };
+  if (range === 'ultimo' && last) return { from: new Date(last), byUpdate: true, label: 'Desde el último (' + fShort.format(new Date(last)) + ')' };
   const days = range === '30' ? 30 : 7;
   const from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
   return { from: from, label: 'Últimos ' + days + ' días (' + fShort.format(from) + ' – ' + fShort.format(now) + ')' };
@@ -1096,8 +1196,36 @@ function reportBlocks(range) {
   });
   return { head: head.join('\n'), blocks: blocks };
 }
-function buildReport(range) {
-  const r = reportBlocks(range);
+function victInRange(range) {
+  const r = rangeInfo(range, 'victorias');
+  return victorias.filter(v => !r.from || new Date(v.actualizado || v.fecha) > r.from);
+}
+function devosInRange(range) {
+  const r = rangeInfo(range, 'victorias');
+  return devoHechosList().filter(k => !r.from || new Date(devosH[k].t) > r.from);
+}
+function victBlocks(range) {
+  const list = victInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  const devs = devosInRange(range);
+  const head = ['VICTORIAS'];
+  if (reportWho()) head.push(reportWho());
+  head.push(rangeInfo(range, 'victorias').label + ' · ' + plural(list.length, 'victoria', 'victorias'));
+  if (devs.length) {
+    const fechas = devs.map(k => { const [y, m, d] = k.split('-').map(Number); return fShort.format(new Date(y, m - 1, d)); });
+    head.push('Devocionales hechos: ' + devs.length + ' (' + fechas.join(', ') + ')');
+  }
+  if (!list.length && !devs.length) head.push('', '(No hay victorias en este período.)');
+  const blocks = list.map((v, i) => {
+    const L = ['— ' + (i + 1) + '. ' + cap(fDay.format(new Date(v.fecha))) + ' —', v.categoria + ': ' + v.texto.trim()];
+    if (v.gracia && v.gracia.trim()) L.push('Cómo vi a Dios obrar: ' + v.gracia.trim());
+    return L.join('\n');
+  });
+  return { head: head.join('\n'), blocks: blocks };
+}
+function blocksFor(range, kind) { return kind === 'victorias' ? victBlocks(range) : reportBlocks(range); }
+function itemsInRange(range, kind) { return kind === 'victorias' ? victInRange(range).length + devosInRange(range).length : entriesInRange(range).length; }
+function buildReport(range, kind) {
+  const r = blocksFor(range, kind || 'registros');
   return [r.head].concat(r.blocks).join('\n\n');
 }
 // WhatsApp corta el texto compartido a los 4096 bytes. Si el informe es más largo, se divide en partes
@@ -1115,8 +1243,9 @@ function splitLong(text, max) {
   if (cur) out.push(cur);
   return out.map(x => x.replace(/\s+$/, ''));
 }
-function reportParts(range) {
-  const r = reportBlocks(range);
+function reportParts(range, kind) {
+  const r = blocksFor(range, kind || 'registros');
+  const title = kind === 'victorias' ? 'VICTORIAS' : 'SELF-TALK LOG';
   const whole = [r.head].concat(r.blocks).join('\n\n');
   if (bytesOf(whole) <= PARTE_MAX) return [whole];
   const pieces = [];
@@ -1127,25 +1256,28 @@ function reportParts(range) {
   if (cur.length) parts.push(cur);
   return parts.map((arr, i) => {
     const h = i === 0 ? r.head + '\nSe envía en ' + parts.length + ' partes. Parte 1 de ' + parts.length + '.'
-      : 'SELF-TALK LOG · Parte ' + (i + 1) + ' de ' + parts.length + (reportWho() ? '\n' + reportWho() : '');
+      : title + ' · Parte ' + (i + 1) + ' de ' + parts.length + (reportWho() ? '\n' + reportWho() : '');
     return [h].concat(arr).join('\n\n');
   });
 }
 
 function viewEnviar() {
   if (state.range === 'ultimo' && !settings.lastSent) state.range = 'todo';
-  const opts = [['ultimo', 'Desde el último'], ['todo', 'Todos']];
-  const n = entriesInRange(state.range).length;
+  if (state.rangeV === 'ultimo' && !settings.lastSentVict) state.rangeV = 'todo';
+  const kind = state.sendKind, V = kind === 'victorias', range = V ? state.rangeV : state.range, last = V ? settings.lastSentVict : settings.lastSent;
+  const opts = [['ultimo', 'Desde el último'], ['todo', V ? 'Todas' : 'Todos']];
+  const n = itemsInRange(range, kind);
   let h = '<header class="top"><h1>Enviar a mi consejero</h1></header>';
+  h += '<fieldset class="seg"><legend class="sr-only">Qué enviar</legend>' + [['registros', 'Registros'], ['victorias', 'Victorias']].map(([v, l]) => '<label class="opt"><input type="radio" name="kind" value="' + v + '"' + (kind === v ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</fieldset>';
   h += '<fieldset class="seg"><legend class="sr-only">Qué registros enviar</legend>' + opts.map(([v, l]) => {
-    const dis = v === 'ultimo' && !settings.lastSent;
-    return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (state.range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
+    const dis = v === 'ultimo' && !last;
+    return '<label class="opt"><input type="radio" name="' + (V ? 'rangeV' : 'range') + '" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
   }).join('') + '</fieldset>';
-  h += '<p class="send-sum"><strong>' + plural(n, 'registro', 'registros') + '</strong> · ' + esc(rangeInfo(state.range).label) + '</p>';
+  h += '<p class="send-sum"><strong>' + (V ? plural(victInRange(range).length, 'victoria', 'victorias') + (devosInRange(range).length ? ' y ' + plural(devosInRange(range).length, 'devocional', 'devocionales') : '') : plural(n, 'registro', 'registros')) + '</strong> · ' + esc(rangeInfo(range, kind).label) + '</p>';
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el envío)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
-  h += '<pre class="preview" id="report" aria-label="Texto que se enviará">' + esc(buildReport(state.range)) + '</pre>';
+  h += '<pre class="preview" id="report" aria-label="Texto que se enviará">' + esc(buildReport(range, kind)) + '</pre>';
   h += '<div class="stack">';
-  const parts = n ? reportParts(state.range) : [''];
+  const parts = n ? reportParts(range, kind) : [''];
   if (navigator.share && !inFrame && parts.length > 1) {
     const done = partsDone(parts);
     h += '<p class="parts-note">Son varios registros y WhatsApp corta los mensajes largos, así que se enviarán en <strong>' + parts.length + ' partes</strong>. Toca cada botón en orden y elige el mismo chat.</p>';
@@ -1154,7 +1286,7 @@ function viewEnviar() {
   }
   else if (navigator.share && !inFrame) h += '<button class="btn btn-primary" data-action="share"' + (n ? '' : ' disabled') + '>' + ICON.share + '<span>Compartir con mi consejero</span></button><button class="btn btn-ghost" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
   else h += '<button class="btn btn-primary" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
-  h += '<p class="muted">' + (settings.lastSent ? 'Último envío: ' + whenLabel(settings.lastSent) + '.' : 'Todavía no has enviado registros.') + '</p></div>';
+  h += '<p class="muted">' + (last ? 'Último envío: ' + whenLabel(last) + '.' : (V ? 'Todavía no has enviado victorias.' : 'Todavía no has enviado registros.')) + '</p></div>';
   return h;
 }
 
@@ -1193,12 +1325,13 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.19</p>';
+  h += '<p class="foot">Metanoia 2.20</p>';
   return h;
 }
 
 function viewTab() {
   if (state.tab === 'verdades') return viewVerdades();
+  if (state.tab === 'victorias') return viewVictorias();
   if (state.tab === 'enviar') return viewEnviar();
   if (state.tab === 'ajustes') return viewAjustes();
   return viewRegistros();
@@ -1300,7 +1433,7 @@ function saveEntry() {
   const clean = { fecha: d.fecha || now, situacion: (d.situacion || '').trim(), pensamiento: (d.pensamiento || '').trim(), citas: (d.citas || '').trim().replace(/;\s*$/, ''), palabra: (d.palabra || '').trim(), verdad: (d.verdad || '').trim() };
   let id = ed.id;
   if (id) { Object.assign(byId(id), clean, { actualizado: now }); }
-  else { id = uid(); entries.push(Object.assign({ id: id, creado: now, actualizado: now, reps: [] }, clean)); save(K_DRAFT, null); }
+  else { id = uid(); entries.push(Object.assign({ id: id, creado: now, actualizado: now, reps: [] }, clean)); saveDraft(null); }
   persist(); markDirty(id);
   const wasNew = !ed.id;
   state.tab = state.tab === 'verdades' ? 'verdades' : 'registros';
@@ -1341,7 +1474,7 @@ function setCitas(refs) {
   const d = state.editor.data;
   d.citas = refs.join('; ');
   state.editor.dirty = true;
-  if (!state.editor.id) save(K_DRAFT, d);
+  if (!state.editor.id) saveDraft(d);
   document.querySelectorAll('#editor .chip[data-ref]').forEach(c => { const on = refs.map(norm).includes(norm(c.dataset.ref)); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   updateReadLink();
 }
@@ -1385,9 +1518,14 @@ function legacyCopy(text) {
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return legacyCopy(text); }
 }
-function markSent() { settings.lastSent = new Date().toISOString(); settingsChanged(); state.range = 'ultimo'; }
+function curRange() { return state.sendKind === 'victorias' ? state.rangeV : state.range; }
+function markSent() {
+  const now = new Date().toISOString();
+  if (state.sendKind === 'victorias') { settings.lastSentVict = now; state.rangeV = 'ultimo'; } else { settings.lastSent = now; state.range = 'ultimo'; }
+  settingsChanged();
+}
 async function doShare() {
-  const text = buildReport(state.range);
+  const text = buildReport(curRange(), state.sendKind);
   try { await navigator.share({ title: 'Self-Talk Log', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
   catch (err) { if (err && err.name === 'AbortError') return; doCopy(); }
 }
@@ -1395,7 +1533,7 @@ async function doShare() {
 let partsState = { key: '', done: new Set() };
 function partsDone(parts) { const key = parts.join('\u0000'); if (partsState.key !== key) partsState = { key: key, done: new Set() }; return partsState.done; }
 async function doSharePart(i) {
-  const parts = reportParts(state.range); const done = partsDone(parts);
+  const parts = reportParts(curRange(), state.sendKind); const done = partsDone(parts);
   try {
     await navigator.share({ text: parts[i] });
     done.add(i);
@@ -1404,12 +1542,12 @@ async function doSharePart(i) {
   } catch (err) { if (err && err.name === 'AbortError') return; toast('No se pudo compartir. Usa «Copiar todo el texto».'); }
 }
 async function doCopy() {
-  const text = buildReport(state.range);
+  const text = buildReport(curRange(), state.sendKind);
   if (await copyText(text)) { markSent(); render(); toast('Texto copiado. Pégalo en WhatsApp o en un correo para tu consejero.'); }
   else toast('No se pudo copiar. Mantén presionado el texto para seleccionarlo.');
 }
 
-function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] } }, null, 2); }
+function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
 function markBackup() { settings.lastBackup = new Date().toISOString(); saveSettings(); }
 async function doBackup() {
   const json = backupJSON();
@@ -1450,6 +1588,9 @@ function restoreFrom(text) {
   });
   const a = data.ajustes || {};
   ['nombre', 'consejeroNombre', 'consejeroTel', 'version'].forEach(k => { if (!settings[k] && typeof a[k] === 'string') settings[k] = a[k]; });
+  if (Array.isArray(data.victorias)) data.victorias.forEach(x => { if (!x || !x.texto) return; const y = sanitizeV(x); const cur = victorias.find(v => v.id === y.id); if (!cur) { victorias.push(y); markVDirty(y.id); } else if (y.actualizado > (cur.actualizado || '')) { Object.assign(cur, y); markVDirty(y.id); } });
+  persistV();
+  if (data.devosHechos && typeof data.devosHechos === 'object') { Object.keys(data.devosHechos).forEach(k => { const x = data.devosHechos[k]; if (x && (!devosH[k] || (x.t || '') > (devosH[k].t || ''))) devosH[k] = x; }); save(K_DEVOH, devosH); }
   if (Array.isArray(a.devoVerdades)) { const have = new Set((settings.devoVerdades || []).map(v => v.key)); settings.devoVerdades = (settings.devoVerdades || []).concat(a.devoVerdades.filter(v => v && v.key && !have.has(v.key))); }
   persist(); saveSettings(); render();
   toast('Restaurado: ' + plural(added, 'registro nuevo', 'registros nuevos') + (updated ? ' y ' + plural(updated, 'actualizado', 'actualizados') : '') + '.');
@@ -1525,6 +1666,9 @@ document.addEventListener('click', async ev => {
     case 'devo-close': closeDevo(); break;
     case 'devo-go': if (b.dataset.key) { state.devo = b.dataset.key; renderDevo(); $('#devo').scrollTop = 0; } break;
     case 'devo-save': toggleDevoSave(); break;
+    case 'devo-hecho': toggleDevoHecho(); break;
+    case 'vict-new': victForm(null); break;
+    case 'vict-edit': victForm(b.dataset.id); break;
     case 'devo-remove': removeDevoTruth(b.dataset.key); break;
     case 'devo-registro': devoRegistro(); break;
     case 'open': state.view = 'detalle'; state.id = id; render(); window.scrollTo(0, 0); break;
@@ -1547,7 +1691,7 @@ document.addEventListener('click', async ev => {
     case 'ed-prev': addTypedRefs(); goStep(state.editor.step - 1); break;
     case 'ed-go': addTypedRefs(); goStep(+b.dataset.step); break;
     case 'ed-save': addTypedRefs(); saveEntry(); break;
-    case 'ed-reset': state.editor.data = blankDraft(); state.editor.restored = false; save(K_DRAFT, null); renderEditor(); break;
+    case 'ed-reset': state.editor.data = blankDraft(); state.editor.restored = false; saveDraft(null); renderEditor(); break;
     case 'ed-cancel': {
       const ed = state.editor;
       if (ed.id && ed.dirty) {
@@ -1586,7 +1730,7 @@ document.addEventListener('click', async ev => {
     }
     case 'wipe': {
       const k = await modal('¿Borrar todos los registros?', '<p class="muted">Se borrarán ' + plural(entries.length, 'registro', 'registros') + ' de este teléfono. Si quieres conservarlos, guarda antes una copia de seguridad.</p>', [{ key: 'del', label: 'Borrar todo', cls: 'btn-primary' }, { key: 'no', label: 'Cancelar' }]);
-      if (k === 'del') { const ids = entries.map(e => e.id); entries = []; persist(); ids.forEach(markDeleted); save(K_DRAFT, null); render(); toast('Se borraron todos los registros' + (cloud.user ? ', también en tu cuenta.' : '.')); }
+      if (k === 'del') { const ids = entries.map(e => e.id); entries = []; persist(); ids.forEach(markDeleted); saveDraft(null); render(); toast('Se borraron todos los registros' + (cloud.user ? ', también en tu cuenta.' : '.')); }
       break;
     }
   }
@@ -1598,7 +1742,7 @@ document.addEventListener('input', ev => {
     const k = t.dataset.field;
     state.editor.data[k] = k === 'fecha' ? (t.value ? fromLocalInput(t.value) : new Date().toISOString()) : t.value;
     state.editor.dirty = true;
-    if (!state.editor.id) save(K_DRAFT, state.editor.data);
+    if (!state.editor.id) saveDraft(state.editor.data);
     if (t.tagName === 'TEXTAREA') grow(t);
     if (k === 'citas') updateReadLink();
     setErr('');
@@ -1608,14 +1752,18 @@ document.addEventListener('input', ev => {
     settings[t.dataset.setting] = t.value;
     if (t.dataset.setting === 'consejeroNombre' || t.dataset.setting === 'consejeroTel') settings.consejeroEditado = true;
     settingsChanged();
-    const r = $('#report'); if (r) r.textContent = buildReport(state.range);
+    const r = $('#report'); if (r) r.textContent = buildReport(curRange(), state.sendKind);
     return;
   }
+  if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; return; }
   if (t.id === 'q') { state.q = t.value; const g = $('#groups'); if (g) g.innerHTML = groupsHTML(); }
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.name === 'range') { state.range = t.value; render(); return; }
+  if (t.name === 'rangeV') { state.rangeV = t.value; render(); return; }
+  if (t.name === 'kind') { state.sendKind = t.value; render(); return; }
+  if (t.name === 'vf-cat' && state.vform) { state.vform.categoria = t.value; return; }
   if (t.id === 'restore-file' && t.files && t.files[0]) {
     const fr = new FileReader(); fr.onload = () => restoreFrom(String(fr.result)); fr.readAsText(t.files[0]); t.value = '';
     return;
@@ -1718,14 +1866,21 @@ async function cloudApi() {
     pull: async uid => {
       const snap = await ffs.getDocs(ffs.collection(db, 'usuarios', uid, 'registros'));
       const registros = []; snap.forEach(d => registros.push(d.data()));
+      const vs = await ffs.getDocs(ffs.collection(db, 'usuarios', uid, 'victorias'));
+      const victorias = []; vs.forEach(d => victorias.push(d.data()));
       const u = await ffs.getDoc(ffs.doc(db, 'usuarios', uid));
-      return { registros: registros, ajustes: u.exists() ? (u.data().ajustes || null) : null };
+      const ud = u.exists() ? u.data() : {};
+      return { registros: registros, victorias: victorias, ajustes: ud.ajustes || null, perfil: ud.perfil || null };
     },
-    push: async (uid, items, ajustes) => {
-      for (let i = 0; i < Math.max(items.length, 1); i += 400) {
+    push: async (uid, items, ajustes, extra) => {
+      const ops = items.map(x => ['registros', x]).concat(((extra && extra.victorias) || []).map(x => ['victorias', x]));
+      for (let i = 0; i < Math.max(ops.length, 1); i += 400) {
         const b = ffs.writeBatch(db);
-        items.slice(i, i + 400).forEach(x => b.set(ffs.doc(db, 'usuarios', uid, 'registros', x.id), x));
-        if (i === 0 && ajustes) b.set(ffs.doc(db, 'usuarios', uid), { ajustes: ajustes }, { merge: true });
+        ops.slice(i, i + 400).forEach(([c, x]) => b.set(ffs.doc(db, 'usuarios', uid, c, x.id), x));
+        if (i === 0) {
+          const up = {}; if (ajustes) up.ajustes = ajustes; if (extra && extra.perfil) up.perfil = extra.perfil;
+          if (Object.keys(up).length) b.set(ffs.doc(db, 'usuarios', uid), up, { merge: true });
+        }
         await b.commit();
       }
     }
@@ -1739,7 +1894,7 @@ function settingsChanged() { settings.ajustesActualizado = new Date().toISOStrin
 let syncTimer = null;
 function scheduleSync() { if (!cloud.user) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 1200); }
 
-const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia', 'devoVerdades', 'lastSent'];
+const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia', 'devoVerdades', 'lastSent', 'lastSentVict'];
 function ajustesParaNube() { const a = { actualizado: settings.ajustesActualizado || '' }; AJUSTES_NUBE.forEach(k => { if (settings[k] !== undefined) a[k] = settings[k]; }); return a; }
 function errorTexto(e) {
   const c = (e && e.code) || '';
@@ -1783,11 +1938,37 @@ async function syncNow(full) {
         AJUSTES_NUBE.forEach(k => { if (ra[k] !== undefined) settings[k] = ra[k]; });
         settings.ajustesActualizado = ra.actualizado; cambiosLocales = true;
       }
+      // victorias: misma lógica que los registros
+      const vt = load(K_VTOMBS, {}); const vp = new Set(load(K_VPEND, []));
+      const rv = new Map((r.victorias || []).map(x => [x.id, x]));
+      rv.forEach((x, id) => {
+        const cur = victorias.find(v => v.id === id);
+        if (x.borrado) { if (cur && (cur.actualizado || '') <= (x.actualizado || '')) { victorias = victorias.filter(v => v.id !== id); cambiosLocales = true; } return; }
+        if (vt[id] && vt[id] >= (x.actualizado || '')) return;
+        const y = sanitizeV(x);
+        if (!cur) { victorias.push(y); cambiosLocales = true; }
+        else if ((y.actualizado || '') > (cur.actualizado || '')) { Object.assign(cur, y); cambiosLocales = true; }
+      });
+      victorias.forEach(v => { const x = rv.get(v.id); if (!x || x.borrado || (v.actualizado || '') > (x.actualizado || '')) vp.add(v.id); });
+      Object.keys(vt).forEach(id => vp.add(id));
+      save(K_VPEND, [...vp]); persistV();
+      // borrador y devocionales hechos
+      const rp = r.perfil || {};
+      if (rp.borrador && (rp.borrador.actualizado || '') > (load(K_DRAFT_TS, '') || '') && !(state.editor && !state.editor.id)) {
+        save(K_DRAFT, rp.borrador.datos || null); save(K_DRAFT_TS, rp.borrador.actualizado); cambiosLocales = true;
+      }
+      if (rp.devosHechos) Object.keys(rp.devosHechos).forEach(k => { const x = rp.devosHechos[k]; if (x && (!devosH[k] || (x.t || '') > (devosH[k].t || ''))) { devosH[k] = x; cambiosLocales = true; } });
+      save(K_DEVOH, devosH);
       if (cambiosLocales) persist();
     }
     const ids = [...pend];
     const items = ids.map(id => { const e = byId(id); if (e) return Object.assign(sanitize(e), { borrado: false }); if (tombs[id]) return { id: id, borrado: true, actualizado: tombs[id] }; return null; }).filter(Boolean);
-    await api.push(uid, items, ajustesParaNube());
+    const vtombs = load(K_VTOMBS, {}); const vids = load(K_VPEND, []);
+    const vitems = vids.map(id => { const v = victorias.find(x => x.id === id); if (v) return Object.assign(sanitizeV(v), { borrado: false }); if (vtombs[id]) return { id: id, borrado: true, actualizado: vtombs[id] }; return null; }).filter(Boolean);
+    const perfil = { borrador: { datos: load(K_DRAFT, null), actualizado: load(K_DRAFT_TS, '') || '' }, devosHechos: devosH };
+    await api.push(uid, items, ajustesParaNube(), { victorias: vitems, perfil: perfil });
+    save(K_VPEND, load(K_VPEND, []).filter(id => !vids.includes(id)));
+    const vt2 = load(K_VTOMBS, {}); vids.forEach(id => { if (vt2[id] === vtombs[id]) delete vt2[id]; }); save(K_VTOMBS, vt2);
     // quita de la lista solo lo que se subió (pudo haber cambios nuevos mientras tanto)
     save(K_PEND, load(K_PEND, []).filter(id => !ids.includes(id)));
     const t2 = load(K_TOMBS, {}); ids.forEach(id => { if (t2[id] === tombs[id]) delete t2[id]; }); save(K_TOMBS, t2);
@@ -1853,12 +2034,12 @@ async function cuentaSalir() {
   const k = await modal('¿Cerrar sesión?', '<p class="muted">Tus registros siguen guardados en tu cuenta. Puedes dejarlos también en este teléfono o borrarlos de aquí (por ejemplo, si el teléfono no es tuyo).</p>',
     [{ key: 'salir', label: 'Cerrar sesión', cls: 'btn-primary' }, { key: 'borrar', label: 'Cerrar sesión y borrar de este teléfono' }, { key: 'no', label: 'Cancelar' }]);
   if (k !== 'salir' && k !== 'borrar') return;
-  if (load(K_PEND, []).length) await syncNow(false);
+  if (load(K_PEND, []).length || load(K_VPEND, []).length) await syncNow(false);
   const api = await cloudApi().catch(() => null);
   try { if (api) await api.signOut(); } catch (e) {}
   cloud.user = null; settings.lastSync = null;
-  if (k === 'borrar') { entries = []; persist(); save(K_DRAFT, null); }
-  save(K_PEND, []); save(K_TOMBS, {}); saveSettings();
+  if (k === 'borrar') { entries = []; persist(); save(K_DRAFT, null); save(K_DRAFT_TS, ''); victorias = []; persistV(); devosH = {}; save(K_DEVOH, {}); }
+  save(K_PEND, []); save(K_TOMBS, {}); save(K_VPEND, []); save(K_VTOMBS, {}); saveSettings();
   render(); toast(k === 'borrar' ? 'Sesión cerrada y registros quitados de este teléfono.' : 'Sesión cerrada.');
 }
 async function initCloud() {
