@@ -288,6 +288,9 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-box .truth{font-size:21px}
 .devo-add{background:var(--surface);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 .devo-add.devo-saved{color:var(--muted);border-color:var(--line)}
+.ico-check{width:22px;height:22px;stroke-width:2.2}
+.btn-primary .ico-check{stroke:#fff}
+.devo-saved .ico-check{stroke:var(--accent)}
 .devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
 .devo-sec p:last-child{font-size:17px;line-height:1.55}
 .devo-ora{font-style:italic}
@@ -1112,10 +1115,11 @@ function devoCardHTML() {
 function spoiler(t) { t = String(t || ''); if (t.length <= 150) return t; return t.slice(0, 150).replace(/[\s,;:.]+\S*$/, '') + '…'; }
 function devoFecha(key) { const d = devoDate(key); return d.getFullYear() + '-' + key; }
 function devoHecho(key) { const x = devosH[devoFecha(key)]; return !!(x && x.hecho); }
+const ICO_CHECK = '<svg class="ico-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>';
 function toggleDevoHecho() {
   const f = devoFecha(state.devo), now = !devoHecho(state.devo);
   devosH[f] = { hecho: now, t: new Date().toISOString() }; save(K_DEVOH, devosH); scheduleSync();
-  toast(now ? '¡Bien! Devocional marcado como hecho. Lo verás en «Victorias».' : 'Devocional desmarcado.');
+  toast(now ? '¡Bien! Devocional realizado. Lo verás en «Victorias».' : 'Devocional desmarcado.');
   renderDevo();
 }
 function devoHechosList() { return Object.keys(devosH).filter(k => devosH[k] && devosH[k].hecho).sort(); }
@@ -1151,7 +1155,7 @@ function renderDevo() {
     fila('<svg viewBox="0 0 24 24"><path d="M12 2.8c1.6 2 2.6 3.3 2.6 4.8A2.6 2.6 0 0 1 12 10.2a2.6 2.6 0 0 1-2.6-2.6c0-1.5 1-2.8 2.6-4.8z"/><rect x="8.5" y="12.5" width="7" height="8.5" rx="1.2"/></svg>', 'Oración', d.oracion, 'ora') +
     '</section>';
   const hecho = devoHecho(key);
-  h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? '✓ Devocional hecho' : 'Marcar como hecho') + '</button>';
+  h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? ICO_CHECK + '<span>Devocional realizado</span>' : '<span>Marcar como realizado</span>' + ICO_CHECK) + '</button>';
   h += '<button type="button" class="btn btn-ghost" data-action="devo-registro">Hacer un registro con esto</button>';
   h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
   h += '</article></div>';
@@ -1228,7 +1232,7 @@ function devoResumenHTML() {
   const list = devoHechosList(), now = new Date();
   const mes = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
   const h = '<section class="panel"><h2>Devocionales hechos</h2>';
-  if (!list.length) return h + '<p class="muted">Cuando termines de leer el devocional, toca «Marcar como hecho». Aquí verás cuántos llevas.</p></section>';
+  if (!list.length) return h + '<p class="muted">Cuando termines de leer el devocional, toca «Marcar como realizado». Aquí verás cuántos llevas.</p></section>';
   return h + '<div class="devo-stats"><div><b>' + list.filter(x => x.startsWith(mes)).length + '</b><span>este mes</span></div><div><b>' + racha() + '</b><span>días seguidos</span></div><div><b>' + list.length + '</b><span>en total</span></div></div></section>';
 }
 function viewVictorias() {
@@ -1464,7 +1468,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.63</p>';
+  h += '<p class="foot">Metanoia 2.64</p>';
   return h;
 }
 
