@@ -966,7 +966,7 @@ function weekStrip() {
 }
 
 function victEjemploCard() {
-  return '<section class="example" aria-label="Ejemplo de victoria"><p class="tag">Ejemplo</p><ol class="ex-steps">' +
+  return '<section class="example" aria-label="Ejemplo de victoria"><p class="tag">Ejemplo de victoria</p><ol class="ex-steps">' +
     '<li><span class="n">1</span><div><h3>Tipo de victoria</h3><p>Respondí en fe</p></div></li>' +
     '<li><span class="n">2</span><div><h3>¿Qué pasó?</h3><p>Mi hijo me habló con un tono duro y, en vez de gritarle, respiré y le respondí con calma.</p></div></li>' +
     '<li class="fe"><span class="n">3</span><div><h3>¿Cómo viste a Dios obrar? <small>Santiago 1:19</small></h3><p>Recordé que debo ser lento para hablar y lento para enojarme. Oré en silencio y Él me dio dominio propio.</p></div></li>' +
@@ -974,7 +974,7 @@ function victEjemploCard() {
 }
 function exampleCard() {
   const e = EJEMPLO;
-  return '<section class="example" aria-label="Ejemplo de registro"><p class="tag">Ejemplo</p>' +
+  return '<section class="example" aria-label="Ejemplo de diálogo interno"><p class="tag">Ejemplo de diálogo interno</p>' +
     '<ol class="ex-steps">' +
     '<li><span class="n">1</span><div><h3>Desencadenante</h3><p>' + esc(e.situacion) + '</p></div></li>' +
     '<li><span class="n">2</span><div><h3>¿Qué me dije?</h3><p>' + esc(quote(e.pensamiento)) + '</p></div></li>' +
@@ -1014,7 +1014,7 @@ function groupsHTML() {
 }
 
 function viewRegistros() {
-  let h = '<header class="top"><h1>Dialogo interno</h1></header>';
+  let h = '<header class="top"><h1>Registros</h1></header>';
   h += banners();
   h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.plus + '<span>Nuevo registro</span></button>';
   h += weekStrip();
@@ -1413,7 +1413,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.57</p>';
+  h += '<p class="foot">Metanoia 2.58</p>';
   return h;
 }
 
