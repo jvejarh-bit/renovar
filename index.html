@@ -751,7 +751,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
 }
 
 const TABS = ['registros', 'verdades', 'enviar', 'ajustes'];
-const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : '7', editor: null, devo: null };
+const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null };
 
 function persist() { save(K_ENTRIES, entries); }
 function saveSettings() { save(K_SETTINGS, settings); }
@@ -1133,10 +1133,10 @@ function reportParts(range) {
 }
 
 function viewEnviar() {
-  if (state.range === 'ultimo' && !settings.lastSent) state.range = '7';
-  const opts = [['ultimo', 'Desde el último'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['todo', 'Todos']];
+  if (state.range === 'ultimo' && !settings.lastSent) state.range = 'todo';
+  const opts = [['ultimo', 'Desde el último'], ['todo', 'Todos']];
   const n = entriesInRange(state.range).length;
-  let h = '<header class="top"><h1>Enviar a mi consejero</h1><p class="lead">Elige qué registros enviar. Se abrirá el menú Compartir para mandarlos por WhatsApp, correo o Mensajes.</p></header>';
+  let h = '<header class="top"><h1>Enviar a mi consejero</h1></header>';
   h += '<fieldset class="seg"><legend class="sr-only">Qué registros enviar</legend>' + opts.map(([v, l]) => {
     const dis = v === 'ultimo' && !settings.lastSent;
     return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (state.range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
@@ -1193,7 +1193,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.18</p>';
+  h += '<p class="foot">Metanoia 2.19</p>';
   return h;
 }
 
@@ -1385,7 +1385,7 @@ function legacyCopy(text) {
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return legacyCopy(text); }
 }
-function markSent() { settings.lastSent = new Date().toISOString(); saveSettings(); state.range = 'ultimo'; }
+function markSent() { settings.lastSent = new Date().toISOString(); settingsChanged(); state.range = 'ultimo'; }
 async function doShare() {
   const text = buildReport(state.range);
   try { await navigator.share({ title: 'Self-Talk Log', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
@@ -1739,7 +1739,7 @@ function settingsChanged() { settings.ajustesActualizado = new Date().toISOStrin
 let syncTimer = null;
 function scheduleSync() { if (!cloud.user) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 1200); }
 
-const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia', 'devoVerdades'];
+const AJUSTES_NUBE = ['nombre', 'consejeroNombre', 'consejeroTel', 'consejeroEditado', 'version', 'versionElegida', 'biblia', 'devoVerdades', 'lastSent'];
 function ajustesParaNube() { const a = { actualizado: settings.ajustesActualizado || '' }; AJUSTES_NUBE.forEach(k => { if (settings[k] !== undefined) a[k] = settings[k]; }); return a; }
 function errorTexto(e) {
   const c = (e && e.code) || '';
