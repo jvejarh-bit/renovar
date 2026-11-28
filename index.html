@@ -223,6 +223,7 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-card .devo-date{font:600 12px/1.3 var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
 .devo-card .devo-title{font:700 20px/1.25 var(--font-ui)}
 .devo-card .devo-ref{color:var(--muted);font-size:15px}
+.devo-card .devo-spoiler{font-size:16px;line-height:1.5;color:var(--ink)}
 .devo-card .devo-go{color:var(--accent);font-weight:600;font-size:15px;margin-top:2px}
 .devo{display:grid;gap:16px}
 .devo-h{font:700 26px/1.2 var(--font-ui);margin:0;letter-spacing:-.01em}
@@ -974,12 +975,14 @@ function devoToday() {
   return { key: keys.find(k => k > hoy) || keys[0], today: false };
 }
 function devoCardHTML() {
-  if (!DEVOS) { loadDevos(); return '<section><h2 class="sec-h">Devocional de hoy</h2><p class="panel muted">Cargando devocional…</p></section>'; }
+  if (!DEVOS) { loadDevos(); return '<section><h2 class="sec-h">Devocional</h2><p class="panel muted">Cargando devocional…</p></section>'; }
   const t = devoToday(); if (!t) return '';
   const d = DEVOS[t.key];
-  return '<section><h2 class="sec-h">' + (t.today ? 'Devocional de hoy' : 'Próximo devocional') + '</h2><button type="button" class="devo-card" data-action="devo-open" data-key="' + t.key + '">' +
-    '<span class="devo-date">' + esc(cap(fDay.format(devoDate(t.key)))) + '</span><span class="devo-title">' + esc(d.titulo) + '</span><span class="devo-ref">Lee: ' + esc(d.lee) + '</span><span class="devo-go">Leer devocional →</span></button></section>';
+  return '<section><h2 class="sec-h">Devocional</h2><button type="button" class="devo-card" data-action="devo-open" data-key="' + t.key + '">' +
+    '<span class="devo-date">' + esc(cap(fDay.format(devoDate(t.key)))) + '</span><span class="devo-title">' + esc(d.titulo) + '</span><span class="devo-ref">Lee: ' + esc(d.lee) + '</span><span class="devo-spoiler">' + esc(spoiler(d.reflexion[0])) + '</span><span class="devo-go">Seguir leyendo →</span></button></section>';
 }
+// Un adelanto del devocional: el comienzo de la reflexión, cortado en una palabra completa.
+function spoiler(t) { t = String(t || ''); if (t.length <= 150) return t; return t.slice(0, 150).replace(/[\s,;:.]+\S*$/, '') + '…'; }
 function devoSaved(key) { return (settings.devoVerdades || []).some(v => v.key === key); }
 function showDevo(key) {
   if (!DEVOS || !DEVOS[key]) return;
@@ -1034,7 +1037,7 @@ function viewVerdades() {
     .filter(e => { const k = norm(e.verdad).replace(/\W+/g, ' ').trim(); if (seen.has(k)) return false; seen.add(k); return true; });
   const devoV = settings.devoVerdades || [];
   const total = mine.length + devoV.length, def = total < 5;
-  let h = '<header class="top"><p class="eyebrow">Metanoia · tarjeta de verdades</p><h1>Verdades</h1><p class="lead">Empieza con el devocional del día. Abajo están tus verdades y las de la app, agrupadas por tema: léelas apenas vuelva el pensamiento.</p></header>';
+  let h = '<header class="top"><h1>Verdades</h1></header>';
   h += devoCardHTML();
   h += '<section><h2 class="sec-h">Mis verdades</h2>';
   if (!total) h += '<p class="panel muted">Aquí aparecerán las verdades que escribas en el paso 4 de cada registro y las que guardes desde el devocional.</p>';
@@ -1051,7 +1054,7 @@ function viewVerdades() {
     h += '</div>';
   }
   h += '</section>';
-  h += '<section><h2 class="sec-h">Verdades de la app</h2><div class="truth-groups">' + VERDADES_GRUPOS.map(([t, , items], i) => groupHTML('a-' + i, t, items.length, truthList(items, 'guide'), false)).join('') + '</div></section>';
+  h += '<section><h2 class="sec-h">Más verdades</h2><div class="truth-groups">' + VERDADES_GRUPOS.map(([t, , items], i) => groupHTML('a-' + i, t, items.length, truthList(items, 'guide'), false)).join('') + '</div></section>';
   return h;
 }
 
@@ -1191,7 +1194,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>';
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.15</p>';
+  h += '<p class="foot">Metanoia 2.16</p>';
   return h;
 }
 
