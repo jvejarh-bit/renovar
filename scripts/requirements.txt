@@ -1,0 +1,2 @@
+firebase-admin>=6,<8
+pywebpush>=2,<3

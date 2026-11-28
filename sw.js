@@ -1,6 +1,6 @@
 /* Metanoia: guarda la app en el teléfono para que funcione sin internet.
    Al cambiar algún archivo, sube el número de CACHE para que los teléfonos tomen la versión nueva. */
-const CACHE = 'renovar-v58';
+const CACHE = 'renovar-v59';
 const ASSETS = [
   './',
   './index.html',
@@ -42,4 +42,23 @@ self.addEventListener('fetch', event => {
   }
   // Íconos y manifiesto: primero la copia guardada.
   event.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+});
+
+// Recordatorios: los envía un proceso automático (scripts/avisos.py). Nunca traen lo que la persona escribió.
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'Metanoia', {
+    body: d.body || '', tag: d.tag || 'metanoia', icon: './icon-192.png', badge: './icon-192.png',
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });

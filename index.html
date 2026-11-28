@@ -280,6 +280,9 @@ body.gated .tabbar,body.gated .install{display:none}
 .gate-head p{margin:0}
 .gate .btn{width:100%}
 .gate-swap{text-align:center}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.35}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.chk small{display:block;color:var(--muted);font-size:14px}
 .ed{max-width:600px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) calc(24px + var(--sb)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
 /* barra superior del editor: fondo sólido para que no se mezcle con la barra de estado ni con el texto al hacer scroll */
 .ed-bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 18px -14px rgba(0,0,0,.45);padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
@@ -903,6 +906,9 @@ function banners() {
   if (cloudDisponible() && cloud.ready && !cloud.user && !inFrame && !settings.cuentaAvisoCerrado) {
     h += '<div class="banner"><p><strong>Guarda tus registros en internet</strong>Crea tu cuenta con tu correo. Así, si cambias de teléfono o borras la app, recuperas todo.</p><div class="banner-actions"><button class="link" data-action="go-cuenta">Crear mi cuenta</button><button class="link" data-action="hide-cuenta">Ahora no</button></div></div>';
   }
+  if (cloud.user && avisosPosible() && !settings.avisos.activo && !settings.avisosBannerCerrado && (typeof Notification === 'undefined' || Notification.permission !== 'denied')) {
+    h += '<div class="banner"><p><strong>Activa los recordatorios</strong>Te avisamos a las 8:00 del devocional y a las 21:00 con la verdad del día.</p><div class="banner-actions"><button class="link" data-action="avisos-on">Activar</button><button class="link" data-action="avisos-banner-no">Ahora no</button></div></div>';
+  }
   if (storageOK && !inFrame && !cloud.user && entries.length >= 5) {
     const last = settings.lastBackup ? new Date(settings.lastBackup) : null;
     if (!last || (Date.now() - last.getTime()) > 30 * 864e5) {
@@ -1301,6 +1307,7 @@ function viewAjustes() {
     '<label class="fld" for="s-b"><span>Abrir los pasajes en</span><select id="s-b" data-setting="biblia">' + [['app', 'La app Biblia (YouVersion)'], ['web', 'bible.com']].map(([v, l]) => '<option value="' + v + '"' + (settings.biblia === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' +
     '<label class="fld" for="s-v"><span>Versión de la Biblia</span><select id="s-v" data-setting="version">' + VERSIONES.map(([v, l]) => '<option value="' + v + '"' + (settings.version === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' +
     '<p class="help-sm">Se usa al abrir los pasajes en la app Biblia y en bible.com.</p></section>';
+  if (cloudDisponible()) h += avisosHTML();
   // Con cuenta, los registros ya están en la nube: la copia en archivo queda como algo opcional.
   h += '<section class="panel"><h2>' + (cloud.user ? 'Copia en un archivo (opcional)' : 'Copia de seguridad') + '</h2><p class="muted">' +
     (cloud.user ? 'Tus registros ya están guardados en la nube, así que no necesitas hacer copias. Si quieres, puedes guardar una en un archivo, o restaurar una copia antigua.'
@@ -1317,7 +1324,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre esta herramienta</h2><p class="muted">Dios nos llama a ser transformados por la renovación de nuestra mente. Este registro te ayuda a vivirlo: reconocer lo que te dices en los momentos difíciles, llevarlo a la luz de la Palabra y responder con la verdad de Dios. Es llevar cautivo cada pensamiento a la obediencia a Cristo.</p><p class="muted">El cambio no depende de tu fuerza de voluntad. Es obra del Espíritu Santo, que usa la Palabra para hacernos cada día más parecidos a Cristo. Por eso, cuando un pensamiento vuelva, regístralo otra vez: cada respuesta en fe afirma el camino nuevo.</p><p class="muted">No caminas solo: tu consejero te acompaña, y el que comenzó en ti la buena obra la terminará.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5; 2 Corintios 3:18; Filipenses 1:6') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.43</p>';
+  h += '<p class="foot">Metanoia 2.44</p>';
   return h;
 }
 
@@ -1977,7 +1984,9 @@ function goTab(tab, push) {
   if (push && location.hash !== '#' + tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } }
   render(); window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h)) goTab(h); });
+// Desde un recordatorio: #devocional abre el devocional de hoy.
+function abrirDevoHoy() { goTab('verdades', true); if (!gateStep()) loadDevos().then(() => { const t = devoToday(); if (t) showDevo(t.key); }); }
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'devocional') abrirDevoHoy(); else if (TABS.includes(h)) goTab(h); });
 
 document.addEventListener('click', async ev => {
   const m = ev.target.closest('[data-modal]');
@@ -2051,6 +2060,9 @@ document.addEventListener('click', async ev => {
     case 'cuenta-entrar': case 'cuenta-crear': cuentaIngresar(a === 'cuenta-crear'); break;
     case 'cuenta-olvide': cuentaOlvide(); break;
     case 'gate-enviar': gateEnviar(); break;
+    case 'avisos-on': avisosActivar(); break;
+    case 'avisos-off': avisosDesactivar(); break;
+    case 'avisos-banner-no': settings.avisosBannerCerrado = true; saveSettings(); render(); break;
     case 'gate-olvide': gateOlvide(); break;
     case 'gate-nombre': gateNombre(); break;
     case 'gate-modo': gateModo = gateModo === 'crear' ? 'entrar' : 'crear'; render(); { const f = $('#g-nombre') || $('#g-email'); if (f) f.focus(); } break;
@@ -2110,6 +2122,7 @@ document.addEventListener('change', ev => {
     const fr = new FileReader(); fr.onload = () => restoreFrom(String(fr.result)); fr.readAsText(t.files[0]); t.value = '';
     return;
   }
+  if (t.dataset.aviso) { settings.avisos[t.dataset.aviso] = t.checked; saveSettings(); avisosSubir(); return; }
   if (t.dataset.setting && t.tagName === 'SELECT') { settings[t.dataset.setting] = t.value; if (t.dataset.setting === 'version') settings.versionElegida = true; settingsChanged(); }
 });
 document.addEventListener('keydown', ev => {
@@ -2206,6 +2219,7 @@ async function cloudApi() {
     signUp: (e, p) => fau.createUserWithEmailAndPassword(auth, e, p),
     reset: e => fau.sendPasswordResetEmail(auth, e),
     signOut: () => fau.signOut(auth),
+    dispositivo: (uid, id, d) => ffs.setDoc(ffs.doc(db, 'usuarios', uid), { dispositivos: { [id]: d } }, { merge: true }),
     pull: async uid => {
       const snap = await ffs.getDocs(ffs.collection(db, 'usuarios', uid, 'registros'));
       const registros = []; snap.forEach(d => registros.push(d.data()));
@@ -2308,7 +2322,8 @@ async function syncNow(full) {
     const items = ids.map(id => { const e = byId(id); if (e) return Object.assign(sanitize(e), { borrado: false }); if (tombs[id]) return { id: id, borrado: true, actualizado: tombs[id] }; return null; }).filter(Boolean);
     const vtombs = load(K_VTOMBS, {}); const vids = load(K_VPEND, []);
     const vitems = vids.map(id => { const v = victorias.find(x => x.id === id); if (v) return Object.assign(sanitizeV(v), { borrado: false }); if (vtombs[id]) return { id: id, borrado: true, actualizado: vtombs[id] }; return null; }).filter(Boolean);
-    const perfil = { borrador: { datos: load(K_DRAFT, null), actualizado: load(K_DRAFT_TS, '') || '' }, devosHechos: devosH };
+    const ultimo = entries.reduce((m, e) => (e.creado || '') > m ? e.creado : m, '');
+    const perfil = { borrador: { datos: load(K_DRAFT, null), actualizado: load(K_DRAFT_TS, '') || '' }, devosHechos: devosH, ultimoRegistro: ultimo || null };
     await api.push(uid, items, ajustesParaNube(), { victorias: vitems, perfil: perfil });
     save(K_VPEND, load(K_VPEND, []).filter(id => !vids.includes(id)));
     const vt2 = load(K_VTOMBS, {}); vids.forEach(id => { if (vt2[id] === vtombs[id]) delete vt2[id]; }); save(K_VTOMBS, vt2);
@@ -2316,7 +2331,7 @@ async function syncNow(full) {
     save(K_PEND, load(K_PEND, []).filter(id => !ids.includes(id)));
     const t2 = load(K_TOMBS, {}); ids.forEach(id => { if (t2[id] === tombs[id]) delete t2[id]; }); save(K_TOMBS, t2);
     settings.lastSync = new Date().toISOString();
-    if (full) cloud.lastFull = Date.now();
+    if (full) { cloud.lastFull = Date.now(); if (settings.avisos.activo) avisosSubir(); }
   } catch (e) {
     cloud.error = errorTexto(e);
   } finally {
@@ -2386,6 +2401,69 @@ async function cuentaSalir() {
   save(K_PEND, []); save(K_TOMBS, {}); save(K_VPEND, []); save(K_VTOMBS, {}); saveSettings();
   render(); toast(k === 'borrar' ? 'Sesión cerrada y registros quitados de este teléfono.' : 'Sesión cerrada.');
 }
+/* ---------- avisos (notificaciones) ---------- */
+// Los envía un proceso en GitHub (scripts/avisos.py). Aquí solo se pide el permiso y se guarda la suscripción en la cuenta.
+const VAPID_PUBLIC = 'BCG2hxAYwqwh_4k4ibhC9pXqHDXhkthhSdo5NsATfRwbl14XW4P9wd60C7mcjlilaVLSRJzK1dDMdLYJvscrsCw';
+const AVISOS = [
+  ['devo', 'Devocional del día', 'Todos los días a las 8:00.'],
+  ['verdad', 'Verdad para repetir', 'Todos los días a las 21:00, con la verdad del devocional.'],
+  ['inactivo', 'Si no has escrito', 'Cuando pasan 7 días sin un registro nuevo.'],
+  ['informe', 'Enviar el informe', 'Cuando pasan 13 días desde tu último envío al consejero.']
+];
+settings.avisos = Object.assign({ activo: false, devo: true, verdad: true, inactivo: true, informe: true }, settings.avisos || {});
+if (!settings.dispId) { settings.dispId = uid(); saveSettings(); }
+function pushSoportado() { return 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined'; }
+function avisosPosible() { return pushSoportado() && !inFrame && (!isIOS || standalone); }
+function b64u8(b) { const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+function avisosHTML() {
+  let h = '<section class="panel" id="avisos"><h2>Recordatorios</h2>';
+  if (!pushSoportado() || (isIOS && !standalone)) {
+    h += '<p class="muted">' + (isIOS && !standalone ? 'Para recibir recordatorios en el iPhone, primero instala Metanoia en tu pantalla de inicio y ábrela desde su ícono.' : 'Este navegador no permite recordatorios. Instala la app y ábrela desde su ícono.') + '</p></section>';
+    return h;
+  }
+  if (Notification.permission === 'denied') {
+    return h + '<p class="muted">Los avisos están bloqueados para Metanoia. Para activarlos, ve a la configuración del teléfono, busca Notificaciones y permite los de Metanoia.</p></section>';
+  }
+  const a = settings.avisos;
+  if (!a.activo) {
+    return h + '<p class="muted">Metanoia puede avisarte en el teléfono para ayudarte a perseverar:</p><ul class="steps-ol">' + AVISOS.map(x => '<li><strong>' + x[1] + ':</strong> ' + x[2].charAt(0).toLowerCase() + x[2].slice(1) + '</li>').join('') + '</ul>' +
+      '<p class="help-sm">Los avisos nunca muestran lo que escribes.</p><p class="err" id="av-err" role="alert"></p><button class="btn btn-primary" data-action="avisos-on">Activar recordatorios</button></section>';
+  }
+  return h + AVISOS.map(x => '<label class="chk"><input type="checkbox" data-aviso="' + x[0] + '"' + (a[x[0]] ? ' checked' : '') + '><span>' + x[1] + '<small>' + x[2] + '</small></span></label>').join('') +
+    '<p class="err" id="av-err" role="alert"></p><button class="btn btn-ghost" data-action="avisos-off">Desactivar recordatorios</button></section>';
+}
+async function avisosSuscripcion(crear) {
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && crear) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u8(VAPID_PUBLIC) });
+  return sub;
+}
+async function avisosSubir() {
+  if (!cloud.user) return;
+  const api = await cloudApi().catch(() => null); if (!api || !api.dispositivo) return;
+  const a = settings.avisos; let sub = null;
+  if (a.activo) { try { sub = await avisosSuscripcion(Notification.permission === 'granted'); } catch (e) {} }
+  const d = { activo: !!(a.activo && sub), sub: sub ? JSON.parse(JSON.stringify(sub)) : null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Santiago',
+    tipos: { devo: !!a.devo, verdad: !!a.verdad, inactivo: !!a.inactivo, informe: !!a.informe }, desde: a.desde || new Date().toISOString(), actualizado: new Date().toISOString() };
+  try { await api.dispositivo(cloud.user.uid, settings.dispId, d); } catch (e) {}
+}
+async function avisosActivar() {
+  const err = $('#av-err'); const fail = m => { if (err) err.textContent = m; else toast(m); };
+  if (!avisosPosible()) { goTab('ajustes', true); setTimeout(() => { const el = $('#avisos'); if (el) el.scrollIntoView(); }, 0); return; }
+  let perm = Notification.permission;
+  try { if (perm !== 'granted') perm = await Notification.requestPermission(); } catch (e) {}
+  if (perm !== 'granted') { fail('No se activaron: el teléfono no dio permiso.'); render(); return; }
+  try { await avisosSuscripcion(true); }
+  catch (e) { fail('No se pudieron activar. Revisa tu conexión e inténtalo de nuevo.'); return; }
+  settings.avisos.activo = true; settings.avisos.desde = settings.avisos.desde || new Date().toISOString(); saveSettings();
+  await avisosSubir(); render(); toast('Listo: recibirás los recordatorios.');
+}
+async function avisosDesactivar() {
+  settings.avisos.activo = false; saveSettings();
+  try { const s = await avisosSuscripcion(false); if (s) await s.unsubscribe(); } catch (e) {}
+  await avisosSubir(); render(); toast('Recordatorios desactivados.');
+}
+
 /* ---------- acceso obligatorio: cuenta y nombre ---------- */
 // Para usar la app hay que tener cuenta y nombre. Lo que ya está en el teléfono no se toca:
 // al entrar o crear la cuenta, los registros de aquí se suben a ella.
@@ -2492,8 +2570,9 @@ window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if
 
 /* ---------- inicio ---------- */
 const h0 = location.hash.slice(1);
-state.tab = TABS.includes(h0) ? h0 : 'registros';
+state.tab = TABS.includes(h0) ? h0 : (h0 === 'devocional' ? 'verdades' : 'registros');
 render();
+if (h0 === 'devocional') abrirDevoHoy();
 renderInstall();
 initCloud();
 
