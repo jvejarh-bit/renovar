@@ -286,6 +286,8 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-lee .ex-l{margin-right:4px}
 .devo-box{border-radius:var(--r);background:var(--accent-soft);padding:16px;display:grid;gap:10px}
 .devo-box .truth{font-size:21px}
+.devo-add{background:var(--surface);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.devo-add.devo-saved{color:var(--muted);border-color:var(--line)}
 .devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
 .devo-sec p:last-child{font-size:17px;line-height:1.55}
 .devo-ora{font-style:italic}
@@ -1141,7 +1143,7 @@ function renderDevo() {
   h += '<div class="devo-lee"><span class="ex-l">Lee</span><div class="refs">' + refLinks(d.lee) + '</div></div>';
   h += d.reflexion.map(x => '<p class="devo-p">' + esc(x) + '</p>').join('');
   h += '<div class="devo-box"><span class="ex-l">Verdad para repetir</span><p class="truth">' + esc(d.verdad) + '</p><div class="refs">' + refLinks(d.verdadRef) + '</div>' +
-    '<button type="button" class="btn ' + (saved ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-save">' + (saved ? '✓ Está en «Mis verdades»' : 'Agregar a mis verdades') + '</button></div>';
+    '<button type="button" class="btn devo-add' + (saved ? ' devo-saved' : '') + '" data-action="devo-save">' + (saved ? '✓ Está en «Mis verdades»' : 'Agregar a mis verdades') + '</button></div>';
   const fila = (ico, t, txt, cls) => '<div class="devo-row' + (cls ? ' ' + cls : '') + '"><span class="acc-i" aria-hidden="true">' + ico + '</span><div><h3>' + t + '</h3><p>' + esc(txt) + '</p></div></div>';
   h += '<section class="devo-cierre">' +
     fila('<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>', 'Pregunta para el corazón', d.pregunta) +
@@ -1462,7 +1464,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.62</p>';
+  h += '<p class="foot">Metanoia 2.63</p>';
   return h;
 }
 
