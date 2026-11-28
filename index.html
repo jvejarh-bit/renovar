@@ -332,6 +332,7 @@ body.gated .tabbar,body.gated .install{display:none}
 .ed-count{justify-self:end;margin:0;padding:7px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ed-bar .steps{max-width:600px;margin:12px auto 0}
+.steps.steps-2{grid-template-columns:repeat(2,1fr)}
 .steps button{display:flex;flex-direction:column;gap:6px;width:100%;padding:4px 0;background:none;border:0;text-align:left;color:var(--muted);font:600 12px/1.2 var(--font-ui);cursor:pointer;overflow-wrap:anywhere}
 .steps .bar{height:5px;border-radius:3px;background:var(--line)}
 .steps .done .bar{background:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -835,7 +836,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
 }
 
 const TABS = ['verdades', 'registros', 'victorias', 'enviar', 'ajustes'];
-const state = { tab: 'verdades', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null };
+const state = { tab: 'verdades', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null, vedit: null };
 
 function persist() { save(K_ENTRIES, entries); }
 // Borrador del registro en curso: se guarda aquí y también en la cuenta.
@@ -1231,25 +1232,60 @@ function viewVictorias() {
   });
   return h + '</div></section>';
 }
-async function victForm(id) {
+// Victorias: mismo formato que el registro, en 2 pasos.
+const VSTEPS = [
+  { n: 1, short: 'Qué pasó', title: '¿Qué pasó?', help: 'Elige el tipo de victoria y cuenta brevemente lo que pasó.' },
+  { n: 2, short: 'Dios obró', title: '¿Cómo viste a Dios obrar?', help: 'Un pasaje que recordaste, una oración, cómo te dio fuerzas. Es opcional, pero ayuda a recordar su fidelidad.' }
+];
+function victForm(id) {
   const v = id ? victorias.find(x => x.id === id) : null;
   if (id && !v) return;
   state.vform = { categoria: v ? v.categoria : VCATS[0], texto: v ? v.texto : '', gracia: v ? v.gracia : '' };
-  const body = '<fieldset class="vcats"><legend class="sr-only">Tipo de victoria</legend>' + VCATS.map(c => '<label class="chip-opt"><input type="radio" name="vf-cat" value="' + esc(c) + '"' + (state.vform.categoria === c ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') + '</fieldset>' +
-    '<label class="fld"><span>¿Qué pasó?</span><textarea data-vf="texto" rows="4" placeholder="Ej.: Me criticaron y, en vez de responder con enojo, hablé con calma.">' + esc(state.vform.texto) + '</textarea></label>' +
-    '<label class="fld"><span>¿Cómo viste a Dios obrar? (opcional)</span><textarea data-vf="gracia" rows="3" placeholder="Ej.: Recordé Proverbios 15:1 y oré antes de hablar.">' + esc(state.vform.gracia) + '</textarea></label>';
-  const actions = [{ key: 'save', label: 'Guardar', cls: 'btn-primary' }].concat(v ? [{ key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }] : [], [{ key: 'cancel', label: 'Cancelar' }]);
-  const k = await modal(v ? 'Editar victoria' : 'Nueva victoria', body, actions);
-  const f = state.vform; state.vform = null;
-  if (k === 'save') {
-    if (!f.texto.trim()) { toast('Escribe qué pasó para guardar la victoria.'); return; }
-    const now = new Date().toISOString();
-    if (v) { Object.assign(v, { categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim(), actualizado: now }); markVDirty(v.id); }
-    else { const nv = sanitizeV({ id: uid(), fecha: now, creado: now, actualizado: now, categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim() }); victorias.push(nv); markVDirty(nv.id); }
-    persistV(); render(); toast(v ? 'Victoria actualizada.' : 'Victoria guardada. ¡Gloria a Dios!');
-  } else if (k === 'del' && v) {
-    victorias = victorias.filter(x => x.id !== v.id); persistV(); markVDeleted(v.id); render(); toast('Victoria eliminada.');
+  state.vedit = { step: 1, id: v ? v.id : null, dirty: false };
+  document.body.classList.add('editing');
+  $('#editor').setAttribute('aria-label', v ? 'Editar victoria' : 'Nueva victoria');
+  renderVEditor(); $('#editor').scrollTop = 0;
+}
+function renderVEditor() {
+  const ve = state.vedit, f = state.vform, s = VSTEPS[ve.step - 1];
+  const filled = n => n === 1 ? !!f.texto.trim() : !!f.gracia.trim();
+  let campos = '';
+  if (ve.step === 1) campos = '<fieldset class="vcats"><legend class="sr-only">Tipo de victoria</legend>' + VCATS.map(c => '<label class="chip-opt"><input type="radio" name="vf-cat" value="' + esc(c) + '"' + (f.categoria === c ? ' checked' : '') + '><span>' + esc(c) + '</span></label>').join('') + '</fieldset>' +
+    '<label class="sr-only" for="vf-texto">¿Qué pasó?</label><textarea id="vf-texto" data-vf="texto" rows="5" placeholder="Ej.: Me criticaron y, en vez de responder con enojo, hablé con calma.">' + esc(f.texto) + '</textarea>';
+  else campos = '<label class="sr-only" for="vf-gracia">¿Cómo viste a Dios obrar?</label><textarea id="vf-gracia" data-vf="gracia" rows="5" placeholder="Ej.: Recordé Proverbios 15:1 y oré antes de hablar.">' + esc(f.gracia) + '</textarea>';
+  $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ved-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><span></span><p class="ed-count" aria-label="Paso ' + ve.step + ' de 2">Paso ' + ve.step + '/2</p></header>' +
+    '<ol class="steps steps-2" aria-label="Pasos">' + VSTEPS.map(x => '<li><button type="button" data-action="ved-go" data-step="' + x.n + '" class="' + (x.n === ve.step ? 'cur ' : '') + (filled(x.n) ? 'done' : '') + '"' + (x.n === ve.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
+    '<div class="ed"><section class="ed-step"><p class="ed-n" aria-hidden="true">' + s.n + '</p><h2 id="ed-h" tabindex="-1">' + s.title + '</h2><p class="help">' + s.help + '</p>' + campos + '<p class="err" id="ed-err" role="alert"></p></section>' +
+    '<div class="ed-nav">' + (ve.step > 1 ? '<button class="btn btn-ghost" data-action="ved-prev">Atrás</button>' : '<span></span>') +
+    (ve.step < 2 ? '<button class="btn btn-primary" data-action="ved-next">Siguiente</button>' : '<button class="btn btn-primary" data-action="ved-save">Guardar victoria</button>') + '</div>' +
+    (ve.id ? '<button class="link danger" data-action="ved-del" style="justify-self:center">Eliminar esta victoria</button>' : '') + '</div>';
+}
+function vedGo(n) {
+  if (n > 1 && !state.vform.texto.trim()) { const e = $('#ed-err'); if (e) e.textContent = 'Escribe qué pasó para seguir.'; return; }
+  state.vedit.step = Math.min(2, Math.max(1, n)); renderVEditor(); $('#editor').scrollTop = 0;
+}
+function closeVEditor() {
+  document.body.classList.remove('editing'); $('#editor').innerHTML = ''; state.vform = null; state.vedit = null; render(); setTimeout(reloadIfIdle, 300);
+}
+function vedSave() {
+  const f = state.vform, v = state.vedit.id ? victorias.find(x => x.id === state.vedit.id) : null;
+  if (!f.texto.trim()) { vedGo(1); const e = $('#ed-err'); if (e) e.textContent = 'Escribe qué pasó para guardar la victoria.'; return; }
+  const now = new Date().toISOString();
+  if (v) { Object.assign(v, { categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim(), actualizado: now }); markVDirty(v.id); }
+  else { const nv = sanitizeV({ id: uid(), fecha: now, creado: now, actualizado: now, categoria: f.categoria, texto: f.texto.trim(), gracia: f.gracia.trim() }); victorias.push(nv); markVDirty(nv.id); }
+  persistV(); closeVEditor(); toast(v ? 'Victoria actualizada.' : 'Victoria guardada. ¡Gloria a Dios!');
+}
+async function vedCancel() {
+  if (state.vedit.dirty) {
+    const k = await modal('¿Descartar los cambios?', '<p class="muted">Lo que escribiste en esta victoria no se guardará.</p>', [{ key: 'seguir', label: 'Seguir escribiendo', cls: 'btn-primary' }, { key: 'salir', label: 'Descartar' }]);
+    if (k !== 'salir') return;
   }
+  closeVEditor();
+}
+async function vedDel() {
+  const k = await modal('¿Eliminar esta victoria?', '<p class="muted">No se puede deshacer.</p>', [{ key: 'del', label: 'Eliminar', cls: 'btn-primary' }, { key: 'no', label: 'Cancelar' }]);
+  if (k !== 'del') return;
+  const id = state.vedit.id; victorias = victorias.filter(x => x.id !== id); persistV(); markVDeleted(id); closeVEditor(); toast('Victoria eliminada.');
 }
 
 function rangeInfo(range, kind) {
@@ -1414,7 +1450,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.59</p>';
+  h += '<p class="foot">Metanoia 2.60</p>';
   return h;
 }
 
@@ -1459,7 +1495,7 @@ function showEditor() {
 }
 let updateReady = false;
 function reloadIfIdle() {
-  if (!updateReady || state.editor || state.devo || document.hidden || document.querySelector('#modal').innerHTML) return;
+  if (!updateReady || state.editor || state.vedit || state.devo || document.hidden || document.querySelector('#modal').innerHTML) return;
   try { sessionStorage.setItem('metanoia.actualizada', '1'); } catch (e) {}
   location.reload();
 }
@@ -2111,6 +2147,12 @@ document.addEventListener('click', async ev => {
     case 'devo-hecho': toggleDevoHecho(); break;
     case 'vict-new': victForm(null); break;
     case 'vict-edit': victForm(b.dataset.id); break;
+    case 'ved-next': vedGo(state.vedit.step + 1); break;
+    case 'ved-prev': vedGo(state.vedit.step - 1); break;
+    case 'ved-go': vedGo(+b.dataset.step); break;
+    case 'ved-save': vedSave(); break;
+    case 'ved-cancel': vedCancel(); break;
+    case 'ved-del': vedDel(); break;
     case 'devo-remove': removeDevoTruth(b.dataset.key); break;
     case 'devo-registro': devoRegistro(); break;
     case 'open': state.view = 'detalle'; state.id = id; render(); window.scrollTo(0, 0); break;
@@ -2206,7 +2248,7 @@ document.addEventListener('input', ev => {
     settingsChanged();
     return;
   }
-  if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; return; }
+  if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; if (state.vedit) { state.vedit.dirty = true; const e = $('#ed-err'); if (e) e.textContent = ''; } return; }
   if (t.id === 'q') { state.q = t.value; const g = $('#groups'); if (g) g.innerHTML = groupsHTML(); }
 });
 document.addEventListener('toggle', ev => {
@@ -2218,7 +2260,7 @@ document.addEventListener('change', ev => {
   if (t.id === 'devo-date') { pickDevoDate(t.value); return; }
   if (t.name === 'range') { state.range = t.value; render(); return; }
   if (t.id === 'f-desde' || t.id === 'f-hasta') { if (t.value) state[t.id === 'f-desde' ? 'fDesde' : 'fHasta'] = t.value; if (t.id === 'f-desde' && state.fHasta && state.fDesde > state.fHasta) state.fHasta = state.fDesde; render(); return; }
-  if (t.name === 'vf-cat' && state.vform) { state.vform.categoria = t.value; return; }
+  if (t.name === 'vf-cat' && state.vform) { state.vform.categoria = t.value; if (state.vedit) state.vedit.dirty = true; return; }
   if (t.id === 'restore-file' && t.files && t.files[0]) {
     const fr = new FileReader(); fr.onload = () => restoreFrom(String(fr.result)); fr.readAsText(t.files[0]); t.value = '';
     return;
@@ -2677,6 +2719,23 @@ async function initCloud() {
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
 window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
+
+/* ---------- teclado en iPhone ---------- */
+// Con el teclado abierto, iOS desplaza toda la página y arrastra las pantallas fijas. Se ajustan al área visible.
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const ajustar = () => {
+    ['editor', 'devo'].forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      const activo = document.body.classList.contains(id === 'editor' ? 'editing' : 'reading');
+      const teclado = activo && (window.innerHeight - vv.height > 80 || vv.offsetTop > 0);
+      if (teclado) { el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; el.style.bottom = 'auto'; }
+      else { el.style.top = ''; el.style.height = ''; el.style.bottom = ''; }
+    });
+  };
+  vv.addEventListener('resize', ajustar); vv.addEventListener('scroll', ajustar);
+  document.addEventListener('focusout', () => setTimeout(ajustar, 50));
+})();
 
 /* ---------- inicio ---------- */
 const h0 = location.hash.slice(1);
