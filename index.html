@@ -204,16 +204,27 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:14px}
 .panel h2{margin:0;font:600 19px/1.25 var(--font-ui)}
 .panel.urgent{border-left:4px solid var(--danger)}
-details.acc{padding:0;gap:0}
-details.acc > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:15px 16px;min-height:56px}
+.acc-group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+details.acc + details.acc{border-top:1px solid var(--line)}
+details.acc > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px;-webkit-tap-highlight-color:transparent}
 details.acc > summary::-webkit-details-marker{display:none}
-details.acc > summary .acc-t{flex:1;min-width:0;display:grid;gap:2px}
-details.acc > summary .acc-t b{font:600 17px/1.3 var(--font-ui)}
-details.acc > summary .acc-t small{color:var(--muted);font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-details.acc > summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+details.acc > summary:active{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.acc-i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.acc-i svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+details.acc.urgent .acc-i{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+details.acc > summary .acc-t{flex:1;min-width:0;display:grid;gap:1px}
+details.acc > summary .acc-t b{font:600 16px/1.3 var(--font-ui)}
+details.acc > summary .acc-t small{color:var(--muted);font-size:13.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.acc > summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
 details.acc[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
-details.acc .acc-b{display:grid;gap:14px;padding:0 16px 16px}
+details.acc .acc-b{display:grid;gap:12px;padding:2px 14px 16px 60px}
+details.acc .acc-b .fld{gap:6px}
+details.acc .acc-b > p{margin:0}
 details.acc.urgent > summary .acc-t b{color:var(--danger)}
+.acc-sep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.acc-h{margin:6px 0 0;font:600 15px/1.3 var(--font-ui)}
+.link.danger{color:var(--danger);justify-self:start}
+@media (max-width:420px){details.acc .acc-b{padding-left:14px}}
 .fld{display:grid;gap:6px}
 .fld > span{font:600 14px/1.3 var(--font-ui);color:var(--muted)}
 input[type=text],input[type=tel],input[type=email],input[type=password],input[type=search],input[type=datetime-local],input[type=date],select,textarea{font:17px/1.4 var(--font-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;min-height:48px}
@@ -916,8 +927,8 @@ function banners() {
   if (cloudDisponible() && cloud.ready && !cloud.user && !inFrame && !settings.cuentaAvisoCerrado) {
     h += '<div class="banner"><p><strong>Guarda tus registros en internet</strong>Crea tu cuenta con tu correo. Así, si cambias de teléfono o borras la app, recuperas todo.</p><div class="banner-actions"><button class="link" data-action="go-cuenta">Crear mi cuenta</button><button class="link" data-action="hide-cuenta">Ahora no</button></div></div>';
   }
-  if (cloud.user && avisosPosible() && !settings.avisos.activo && !settings.avisosBannerCerrado && (typeof Notification === 'undefined' || Notification.permission !== 'denied')) {
-    h += '<div class="banner"><p><strong>Activa los recordatorios</strong>Te avisamos a las 8:00 del devocional y a las 21:00 con la verdad del día.</p><div class="banner-actions"><button class="link" data-action="avisos-on">Activar</button><button class="link" data-action="avisos-banner-no">Ahora no</button></div></div>';
+  if (cloud.user && avisosPosible() && !settings.avisos.activo && !settings.avisosBannerCerrado && !settings.avisosOnboard && (typeof Notification === 'undefined' || Notification.permission !== 'denied')) {
+    h += '<div class="banner"><p><strong>Activa las notificaciones</strong>Te avisamos a las 8:00 del devocional y a las 21:00 con la verdad del día.</p><div class="banner-actions"><button class="link" data-action="avisos-on">Activar</button><button class="link" data-action="avisos-banner-no">Ahora no</button></div></div>';
   }
   if (storageOK && !inFrame && !cloud.user && entries.length >= 5) {
     const last = settings.lastBackup ? new Date(settings.lastBackup) : null;
@@ -1308,57 +1319,56 @@ function helpHTML() {
 }
 
 // Ajustes: cada sección es un desplegable cerrado, con un resumen de una línea.
-const accOpen = new Set();
-document.addEventListener('toggle', ev => { const d = ev.target; if (d.classList && d.classList.contains('acc')) { if (d.open) accOpen.add(d.dataset.acc); else accOpen.delete(d.dataset.acc); } }, true);
-function accResumen(t) {
-  if (/cuenta|internet/i.test(t)) return cloud.user ? (cloud.user.email || '') : 'Sin cuenta';
-  if (/Recordatorios/.test(t)) { if (!settings.avisos.activo) return 'Desactivados'; const n = AVISOS.filter(x => settings.avisos[x[0]]).length; return 'Activados · ' + n + ' de ' + AVISOS.length; }
-  if (/Tus datos/.test(t)) return [settings.nombre, settings.consejeroNombre && 'Consejero: ' + settings.consejeroNombre, settings.version].filter(Boolean).join(' · ');
-  if (/Copia/.test(t)) return settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guardar o restaurar una copia';
-  if (/Instalar/.test(t)) return 'Ponla en tu pantalla de inicio';
-  if (/Privacidad/.test(t)) return 'Quién puede ver lo que escribes';
-  if (/Sobre/.test(t)) return 'Para qué sirve este registro';
-  if (/Ayuda urgente/.test(t)) return 'Si estás en peligro o piensas en hacerte daño';
-  return '';
+// Solo una sección abierta a la vez; al entrar, «Mi cuenta» está abierta.
+let accAbierta = 'cuenta';
+document.addEventListener('toggle', ev => {
+  const d = ev.target; if (!d.classList || !d.classList.contains('acc')) return;
+  if (d.open) { accAbierta = d.dataset.acc; document.querySelectorAll('details.acc[open]').forEach(o => { if (o !== d) o.open = false; }); }
+  else if (accAbierta === d.dataset.acc) accAbierta = null;
+}, true);
+function abrirSeccion(id) { accAbierta = id; goTab('ajustes', true); render(); setTimeout(() => { const el = $('#' + id); if (el) el.scrollIntoView({ block: 'start' }); }, 0); }
+function cuerpo(html) { return html.replace(/^\s*<section[^>]*>\s*<h2>[\s\S]*?<\/h2>/, '').replace(/<\/section>\s*$/, ''); }
+function seccion(id, ico, titulo, resumen, body, cls) {
+  return '<details class="acc' + (cls ? ' ' + cls : '') + '" id="' + id + '" data-acc="' + id + '"' + (accAbierta === id ? ' open' : '') + '>' +
+    '<summary><span class="acc-i" aria-hidden="true">' + ico + '</span><span class="acc-t"><b>' + titulo + '</b><small>' + esc(resumen) + '</small></span></summary><div class="acc-b">' + body + '</div></details>';
 }
-function acordeon(html) {
-  return html.replace(/<section class="panel( urgent)?"(?: id="([^"]+)")?><h2>([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/g, (m, urg, id, t, body) => {
-    const key = id || t.replace(/<[^>]+>/g, '').toLowerCase().replace(/[^a-z]+/g, '-');
-    const tt = t.replace(/<[^>]+>/g, '');
-    return '<details class="panel acc' + (urg ? ' urgent' : '') + '" data-acc="' + key + '"' + (id ? ' id="' + id + '"' : '') + (accOpen.has(key) ? ' open' : '') + '>' +
-      '<summary><span class="acc-t"><b>' + t + '</b><small>' + esc(accResumen(tt)) + '</small></span></summary><div class="acc-b">' + body + '</div></details>';
-  });
-}
-function abrirSeccion(id) { goTab('ajustes', true); accOpen.add(id); render(); setTimeout(() => { const el = $('#' + id); if (el) { el.open = true; el.scrollIntoView({ block: 'start' }); } }, 0); }
+const ICO_AJ = {
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01" stroke-width="2.6"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  save: '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>'
+};
 function viewAjustes() {
   let h = '<header class="top"><h1>Ajustes y ayuda</h1></header>';
-  if (cloudDisponible()) h += cuentaHTML();
-  h += '<section class="panel"><h2>Tus datos</h2>' +
-    '<label class="fld" for="s-nombre"><span>Tu nombre</span><input id="s-nombre" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>' +
-    '<label class="fld" for="s-cn"><span>Nombre de tu consejero</span><input id="s-cn" type="text" data-setting="consejeroNombre" value="' + esc(settings.consejeroNombre) + '"></label>' +
-    '<label class="fld" for="s-ct"><span>Teléfono de tu consejero (opcional)</span><input id="s-ct" type="tel" data-setting="consejeroTel" inputmode="tel" value="' + esc(settings.consejeroTel) + '"></label>' +
+  const datos = '<label class="fld" for="s-nombre"><span>Tu nombre</span><input id="s-nombre" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>' +
     '<label class="fld" for="s-b"><span>Abrir los pasajes en</span><select id="s-b" data-setting="biblia">' + [['app', 'La app Biblia (YouVersion)'], ['web', 'bible.com']].map(([v, l]) => '<option value="' + v + '"' + (settings.biblia === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' +
     '<label class="fld" for="s-v"><span>Versión de la Biblia</span><select id="s-v" data-setting="version">' + VERSIONES.map(([v, l]) => '<option value="' + v + '"' + (settings.version === v ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>' +
-    '<p class="help-sm">Se usa al abrir los pasajes en la app Biblia y en bible.com.</p></section>';
-  if (cloudDisponible()) h += avisosHTML();
-  // Con cuenta, los registros ya están en la nube: la copia en archivo queda como algo opcional.
-  h += '<section class="panel"><h2>' + (cloud.user ? 'Copia en un archivo (opcional)' : 'Copia de seguridad') + '</h2><p class="muted">' +
+    '<p class="help-sm">Se usa al abrir los pasajes en la app Biblia y en bible.com.</p>';
+  const copia = cuerpo('<section class="panel"><h2>' + (cloud.user ? 'Copia en un archivo (opcional)' : 'Copia de seguridad') + '</h2><p class="muted">' +
     (cloud.user ? 'Tus registros ya están guardados en la nube, así que no necesitas hacer copias. Si quieres, puedes guardar una en un archivo, o restaurar una copia antigua.'
       : 'Tus registros se guardan solo en este teléfono. Si borras la app o cambias de teléfono, se pierden.' + (cloudDisponible() ? ' Para no perderlos, entra con tu cuenta (arriba) o guarda una copia de vez en cuando.' : ' Guarda una copia de vez en cuando (por ejemplo, en Archivos o enviándotela por correo).')) + '</p>' +
     '<div class="stack"><button class="btn btn-ghost" data-action="backup">Guardar copia de seguridad</button>' +
     '<label class="btn btn-ghost" for="restore-file">Restaurar desde una copia</label><input id="restore-file" class="sr-only" type="file" accept="application/json,.json"></div>' +
-    '<p class="muted">' + (settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) + '.' : 'Todavía no has guardado una copia.') + ' ' + plural(entries.length, 'registro guardado', 'registros guardados') + '.</p></section>';
-  // Si ya está instalada, no hace falta mostrar cómo instalarla.
-  if (!standalone) h += '<section class="panel" id="instalar"><h2>Instalar en tu teléfono</h2>' +
+    '<p class="muted">' + (settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) + '.' : 'Todavía no has guardado una copia.') + ' ' + plural(entries.length, 'registro guardado', 'registros guardados') + '.</p></section>');
+  const inst = cuerpo('<section class="panel" id="instalar"><h2>Instalar en tu teléfono</h2>' +
     '<p class="muted">En este navegador:</p><ol class="steps-ol">' + pasosInstalar(navegador()).map(x => '<li>' + x + '</li>').join('') + '</ol>' +
     '<p class="muted"><strong>iPhone</strong> (Safari, Chrome u otro): abre el enlace, toca Compartir y elige «Añadir a pantalla de inicio». Si no aparece, búscalo en «Ver más».</p>' +
-    '<p class="muted"><strong>Android</strong> (Chrome, Samsung Internet u otro): abre el enlace, toca el menú (⋮ o ≡) y elige «Instalar app» o «Añadir a pantalla de inicio».</p></section>';
-  h += '<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>';
-  h += '<section class="panel"><h2>Sobre esta herramienta</h2><p class="muted">Dios nos llama a ser transformados por la renovación de nuestra mente. Este registro te ayuda a vivirlo: reconocer lo que te dices en los momentos difíciles, llevarlo a la luz de la Palabra y responder con la verdad de Dios. Es llevar cautivo cada pensamiento a la obediencia a Cristo.</p><p class="muted">El cambio no depende de tu fuerza de voluntad. Es obra del Espíritu Santo, que usa la Palabra para hacernos cada día más parecidos a Cristo. Por eso, cuando un pensamiento vuelva, regístralo otra vez: cada respuesta en fe afirma el camino nuevo.</p><p class="muted">No caminas solo: tu consejero te acompaña, y el que comenzó en ti la buena obra la terminará.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5; 2 Corintios 3:18; Filipenses 1:6') + '</div></section>';
-  h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
-  h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h = acordeon(h);
-  h += '<p class="foot">Metanoia 2.45</p>';
+    '<p class="muted"><strong>Android</strong> (Chrome, Samsung Internet u otro): abre el enlace, toca el menú (⋮ o ≡) y elige «Instalar app» o «Añadir a pantalla de inicio».</p></section>');
+  const priv = cuerpo('<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>');
+  const sobre = cuerpo('<section class="panel"><h2>Sobre esta herramienta</h2><p class="muted">Dios nos llama a ser transformados por la renovación de nuestra mente. Este registro te ayuda a vivirlo: reconocer lo que te dices en los momentos difíciles, llevarlo a la luz de la Palabra y responder con la verdad de Dios. Es llevar cautivo cada pensamiento a la obediencia a Cristo.</p><p class="muted">El cambio no depende de tu fuerza de voluntad. Es obra del Espíritu Santo, que usa la Palabra para hacernos cada día más parecidos a Cristo. Por eso, cuando un pensamiento vuelva, regístralo otra vez: cada respuesta en fe afirma el camino nuevo.</p><p class="muted">No caminas solo: tu consejero te acompaña, y el que comenzó en ti la buena obra la terminará.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5; 2 Corintios 3:18; Filipenses 1:6') + '</div></section>');
+  const cuenta = cloudDisponible() ? cuerpo(cuentaHTML()) : '';
+  const resAv = !settings.avisos.activo ? 'Desactivadas' : 'Activadas · ' + AVISOS.filter(x => settings.avisos[x[0]]).length + ' de ' + AVISOS.length;
+  h += '<div class="acc-group">' +
+    (standalone ? '' : seccion('instalar', ICO_AJ.phone, 'Instalar en tu teléfono', 'Ponla en tu pantalla de inicio', inst)) +
+    seccion('cuenta', ICO_AJ.user, 'Mi cuenta', [cloud.user && cloud.user.email, settings.nombre].filter(Boolean).join(' · ') || 'Tu nombre y preferencias', cuenta + (cuenta ? '<hr class="acc-sep">' : '') + datos) +
+    (cloudDisponible() ? seccion('avisos', ICO_AJ.bell, 'Notificaciones', resAv, cuerpo(avisosHTML())) : '') +
+    seccion('sobre', ICO_AJ.info, 'Sobre esta herramienta', 'Para qué sirve y privacidad', sobre + '<h3 class="acc-h">Privacidad</h3>' + priv) +
+    seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
+    seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
+    '</div>';
+  h += '<p class="foot">Metanoia 2.46</p>';
   return h;
 }
 
@@ -2095,6 +2105,8 @@ document.addEventListener('click', async ev => {
     case 'cuenta-olvide': cuentaOlvide(); break;
     case 'gate-enviar': gateEnviar(); break;
     case 'avisos-on': avisosActivar(); break;
+    case 'onboard-si': settings.avisosOnboard = true; saveSettings(); avisosActivar(); break;
+    case 'onboard-no': settings.avisosOnboard = true; saveSettings(); render(); break;
     case 'avisos-off': avisosDesactivar(); break;
     case 'avisos-banner-no': settings.avisosBannerCerrado = true; saveSettings(); render(); break;
     case 'gate-olvide': gateOlvide(); break;
@@ -2388,9 +2400,9 @@ function cuentaHTML() {
   if (!cloud.ready) return '<section class="panel" id="cuenta"><h2>Tu cuenta</h2><p class="muted">' + (navigator.onLine ? 'Cargando…' : 'Necesitas internet para entrar a tu cuenta.') + '</p></section>';
   if (cloud.user) {
     return '<section class="panel" id="cuenta"><h2>Tu cuenta</h2>' +
-      '<p class="muted">Entraste como <strong>' + esc(cloud.user.email || '') + '</strong>. Tus registros se guardan en internet cada vez que escribes, y en cualquier teléfono donde entres con esta cuenta vas a ver los mismos.</p>' +
+      '<p class="muted">Tus registros se guardan en internet y los ves en cualquier teléfono donde entres con <strong>' + esc(cloud.user.email || '') + '</strong>.</p>' +
       '<p id="cuenta-estado" class="muted">' + estadoCuenta() + '</p>' +
-      '<div class="row-btns"><button class="btn btn-ghost" data-action="cuenta-sync">Actualizar ahora</button><button class="btn btn-ghost" data-action="cuenta-salir">Cerrar sesión</button></div></section>';
+      '<div class="row-btns"><button class="btn btn-ghost" data-action="cuenta-sync">Actualizar</button><button class="btn btn-ghost" data-action="cuenta-salir">Cerrar sesión</button></div></section>';
   }
   return '<section class="panel" id="cuenta"><h2>Guarda tus registros en internet</h2>' +
     '<p class="muted">Crea una cuenta con tu correo y una contraseña. Si cambias de teléfono o borras la app, entras con los mismos datos y recuperas todo.</p>' +
@@ -2450,7 +2462,7 @@ function pushSoportado() { return 'serviceWorker' in navigator && 'PushManager' 
 function avisosPosible() { return pushSoportado() && !inFrame && (!isIOS || standalone); }
 function b64u8(b) { const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); }
 function avisosHTML() {
-  let h = '<section class="panel" id="avisos"><h2>Recordatorios</h2>';
+  let h = '<section class="panel" id="avisos"><h2>Notificaciones</h2>';
   if (!pushSoportado() || (isIOS && !standalone)) {
     h += '<p class="muted">' + (isIOS && !standalone ? 'Para recibir recordatorios en el iPhone, primero instala Metanoia en tu pantalla de inicio y ábrela desde su ícono.' : 'Este navegador no permite recordatorios. Instala la app y ábrela desde su ícono.') + '</p></section>';
     return h;
@@ -2461,10 +2473,10 @@ function avisosHTML() {
   const a = settings.avisos;
   if (!a.activo) {
     return h + '<p class="muted">Metanoia puede avisarte en el teléfono para ayudarte a perseverar:</p><ul class="steps-ol">' + AVISOS.map(x => '<li><strong>' + x[1] + ':</strong> ' + x[2].charAt(0).toLowerCase() + x[2].slice(1) + '</li>').join('') + '</ul>' +
-      '<p class="help-sm">Los avisos nunca muestran lo que escribes.</p><p class="err" id="av-err" role="alert"></p><button class="btn btn-primary" data-action="avisos-on">Activar recordatorios</button></section>';
+      '<p class="help-sm">Los avisos nunca muestran lo que escribes.</p><p class="err" id="av-err" role="alert"></p><button class="btn btn-primary" data-action="avisos-on">Activar notificaciones</button></section>';
   }
   return h + AVISOS.map(x => '<label class="chk"><input type="checkbox" data-aviso="' + x[0] + '"' + (a[x[0]] ? ' checked' : '') + '><span>' + x[1] + '<small>' + x[2] + '</small></span></label>').join('') +
-    '<p class="err" id="av-err" role="alert"></p><button class="btn btn-ghost" data-action="avisos-off">Desactivar recordatorios</button></section>';
+    '<p class="err" id="av-err" role="alert"></p><button class="btn btn-ghost" data-action="avisos-off">Desactivar notificaciones</button></section>';
 }
 async function avisosSuscripcion(crear) {
   const reg = await navigator.serviceWorker.ready;
@@ -2486,16 +2498,16 @@ async function avisosActivar() {
   if (!avisosPosible()) { abrirSeccion('avisos'); return; }
   let perm = Notification.permission;
   try { if (perm !== 'granted') perm = await Notification.requestPermission(); } catch (e) {}
-  if (perm !== 'granted') { fail('No se activaron: el teléfono no dio permiso.'); render(); return; }
+  if (perm !== 'granted') { render(); toast('No se activaron: el teléfono no dio permiso. Puedes hacerlo después en Ajustes → Notificaciones.'); return; }
   try { await avisosSuscripcion(true); }
   catch (e) { fail('No se pudieron activar. Revisa tu conexión e inténtalo de nuevo.'); return; }
   settings.avisos.activo = true; settings.avisos.desde = settings.avisos.desde || new Date().toISOString(); saveSettings();
-  await avisosSubir(); render(); toast('Listo: recibirás los recordatorios.');
+  await avisosSubir(); render(); toast('Listo: recibirás las notificaciones.');
 }
 async function avisosDesactivar() {
   settings.avisos.activo = false; saveSettings();
   try { const s = await avisosSuscripcion(false); if (s) await s.unsubscribe(); } catch (e) {}
-  await avisosSubir(); render(); toast('Recordatorios desactivados.');
+  await avisosSubir(); render(); toast('Notificaciones desactivadas.');
 }
 
 /* ---------- acceso obligatorio: cuenta y nombre ---------- */
@@ -2508,6 +2520,8 @@ function gateStep() {
   if (!cloud.ready) return (settings.cuentaUid && nombre) ? null : 'cargando';
   if (!cloud.user) return 'cuenta';
   if (!nombre) return (cloud.lastFull || cloud.error) && !cloud.syncing ? 'nombre' : 'trayendo';
+  // Una sola vez por teléfono: invitar a activar las notificaciones.
+  if (!settings.avisosOnboard && !settings.avisos.activo && (isIOS ? true : pushSoportado()) && !(typeof Notification !== 'undefined' && Notification.permission === 'denied')) return 'avisos';
   return null;
 }
 function localResumen() {
@@ -2527,6 +2541,13 @@ function renderGate(g) {
     h += head('Metanoia', g === 'trayendo' ? 'Trayendo tus registros…' : off ? 'Necesitas internet para entrar a tu cuenta. Conéctate y vuelve a abrir la app.' : 'Cargando…');
     if (g === 'cargando' && localResumen()) h += '<p class="muted" style="text-align:center">Tus ' + esc(localResumen()) + ' siguen guardados en este teléfono.</p>';
     if (off) h += '<button class="btn btn-primary" data-action="gate-reintentar">Reintentar</button>';
+  } else if (g === 'avisos') {
+    const instalar = isIOS && !standalone;
+    h += head('Activa tus notificaciones', instalar ? 'Para recibir avisos en el iPhone, primero instala Metanoia en tu pantalla de inicio: toca Compartir y elige «Añadir a pantalla de inicio». Luego ábrela desde su ícono.' : 'Te ayudan a perseverar cada día. Nunca muestran lo que escribes.');
+    if (!instalar) h += '<section class="panel"><ul class="lines av-lista">' + AVISOS.map(x => '<li><span><strong>' + x[1] + '</strong><br><small class="muted">' + x[2] + '</small></span></li>').join('') + '</ul></section>' +
+      '<p class="err" id="av-err" role="alert"></p><button class="btn btn-primary" data-action="onboard-si">Activar notificaciones</button>';
+    h += '<button class="btn btn-ghost" data-action="onboard-no">' + (instalar ? 'Entendido' : 'Ahora no') + '</button>' +
+      '<p class="help-sm" style="text-align:center">Puedes cambiarlo cuando quieras en Ajustes → Notificaciones.</p>';
   } else if (g === 'nombre') {
     h += head('¿Cómo te llamas?', 'Tu nombre aparece en los informes que envías a tu consejero.') +
       '<section class="panel"><label class="fld" for="g-solo-nombre"><span>Tu nombre</span><input id="g-solo-nombre" type="text" autocomplete="name" autocapitalize="words"></label>' +
