@@ -731,6 +731,7 @@ const ICON = {
   repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
   share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M5 21h14"/></svg>',
   book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg>'
 };
 
@@ -778,7 +779,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
 }
 
 const TABS = ['registros', 'verdades', 'victorias', 'enviar', 'ajustes'];
-const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, sendKind: 'registros', rangeV: settings.lastSentVict ? 'ultimo' : 'todo', vform: null };
+const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null };
 
 function persist() { save(K_ENTRIES, entries); }
 // Borrador del registro en curso: se guarda aquí y también en la cuenta.
@@ -993,7 +994,7 @@ function groupHTML(key, title, n, inner, def) {
 let DEVOS = null, devosPromise = null;
 function loadDevos() {
   if (!devosPromise) devosPromise = fetch('devocionales.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))
-    .then(d => { DEVOS = d || {}; if (state.tab === 'verdades' && !state.editor && !state.devo) render(); return DEVOS; });
+    .then(d => { DEVOS = d || {}; if ((state.tab === 'verdades' || state.tab === 'enviar') && !state.editor && !state.devo && !$('#modal').innerHTML) render(); return DEVOS; });
   return devosPromise;
 }
 const pad2 = n => String(n).padStart(2, '0');
@@ -1180,8 +1181,8 @@ async function victForm(id) {
 function rangeInfo(range, kind) {
   const now = new Date();
   const last = kind === 'victorias' ? settings.lastSentVict : settings.lastSent;
-  if (range === 'todo') return { from: null, label: kind === 'victorias' ? 'Todas las victorias' : 'Todos los registros' };
-  if (range === 'ultimo' && last) return { from: new Date(last), byUpdate: true, label: 'Desde el último (' + fShort.format(new Date(last)) + ')' };
+  if (range === 'todo' || (range === 'ultimo' && !last)) return { from: null, label: 'Todo' };
+  if (range === 'ultimo') return { from: new Date(last), byUpdate: true, label: 'Desde el último envío (' + fShort.format(new Date(last)) + ')' };
   const days = range === '30' ? 30 : 7;
   const from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - (days - 1));
   return { from: from, label: 'Últimos ' + days + ' días (' + fShort.format(from) + ' – ' + fShort.format(now) + ')' };
@@ -1194,119 +1195,37 @@ function entriesInRange(range) {
     return new Date(e.fecha) >= r.from || (e.reps || []).some(x => new Date(x) >= r.from);
   });
 }
-// El informe se arma por bloques (encabezado + un bloque por registro) para poder dividirlo en partes.
-function reportWho() { return [settings.nombre ? 'De: ' + settings.nombre : '', settings.consejeroNombre ? 'Para: ' + settings.consejeroNombre : ''].filter(Boolean).join(' · '); }
-function reportBlocks(range) {
-  const list = entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const head = ['REGISTRO DE DIALOGO INTERNO'];
-  if (reportWho()) head.push(reportWho());
-  head.push(rangeInfo(range).label + ' · ' + plural(list.length, 'registro', 'registros'));
-  if (!list.length) head.push('', '(No hay registros en este período.)');
-  const blocks = list.map((e, i) => {
-    const L = [];
-    L.push('— ' + (i + 1) + '. ' + cap(fDay.format(new Date(e.fecha))) + ', ' + timeLabel(e.fecha) + ' —');
-    L.push('1. Desencadenante: ' + (e.situacion ? e.situacion.trim() : '—'));
-    L.push('2. ¿Qué me dije?: ' + quote(e.pensamiento));
-    const w = [e.citas ? '(' + e.citas.trim() + ')' : '', e.palabra ? e.palabra.trim() : ''].filter(Boolean).join(' ');
-    L.push('3. ¿Qué dice Dios?: ' + (w || '—'));
-    L.push('4. Mi nueva respuesta en fe: ' + (e.verdad ? e.verdad.trim() : '—'));
-    const n = (e.reps || []).length;
-    if (n) L.push('Volvió ' + plural(n, 'vez', 'veces') + '.');
-    return L.join('\n');
-  });
-  return { head: head.join('\n'), blocks: blocks };
-}
 function victInRange(range) {
   const r = rangeInfo(range, 'victorias');
   return victorias.filter(v => !r.from || new Date(v.actualizado || v.fecha) > r.from);
 }
-function devosInRange(range) {
-  const r = rangeInfo(range, 'victorias');
-  return devoHechosList().filter(k => !r.from || new Date(devosH[k].t) > r.from);
+// ¿Puede este teléfono compartir archivos (PDF) directamente a WhatsApp o Mail?
+function canShareFiles() {
+  if (inFrame || !navigator.share || !navigator.canShare) return false;
+  try { return navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; }
 }
-function victBlocks(range) {
-  const list = victInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const devs = devosInRange(range);
-  const head = ['VICTORIAS'];
-  if (reportWho()) head.push(reportWho());
-  head.push(rangeInfo(range, 'victorias').label + ' · ' + plural(list.length, 'victoria', 'victorias'));
-  if (devs.length) {
-    const fechas = devs.map(k => { const [y, m, d] = k.split('-').map(Number); return fShort.format(new Date(y, m - 1, d)); });
-    head.push('Devocionales hechos: ' + devs.length + ' (' + fechas.join(', ') + ')');
-  }
-  if (!list.length && !devs.length) head.push('', '(No hay victorias en este período.)');
-  const blocks = list.map((v, i) => {
-    const L = ['— ' + (i + 1) + '. ' + cap(fDay.format(new Date(v.fecha))) + ' —', v.categoria + ': ' + v.texto.trim()];
-    if (v.gracia && v.gracia.trim()) L.push('Cómo vi a Dios obrar: ' + v.gracia.trim());
-    return L.join('\n');
-  });
-  return { head: head.join('\n'), blocks: blocks };
-}
-function blocksFor(range, kind) { return kind === 'victorias' ? victBlocks(range) : reportBlocks(range); }
-function itemsInRange(range, kind) { return kind === 'victorias' ? victInRange(range).length + devosInRange(range).length : entriesInRange(range).length; }
-function buildReport(range, kind) {
-  const r = blocksFor(range, kind || 'registros');
-  return [r.head].concat(r.blocks).join('\n\n');
-}
-// WhatsApp corta el texto compartido a los 4096 bytes. Si el informe es más largo, se divide en partes
-// (sin cortar un registro, salvo que uno solo no quepa) y cada parte se envía con su propio botón.
-const PARTE_MAX = 3600; // bytes, con margen para el encabezado de cada parte
-const bytesOf = t => new TextEncoder().encode(t).length;
-function splitLong(text, max) {
-  const out = []; let cur = '';
-  const push = piece => { const next = cur ? cur + piece : piece; if (bytesOf(next) <= max) cur = next; else { if (cur) out.push(cur); cur = piece; } };
-  // (sin lookbehind en las expresiones, para que funcione en iPhones con iOS antiguo)
-  (text.match(/[^\n]*\n|[^\n]+$/g) || []).forEach(line => {
-    if (bytesOf(line) <= max) push(line);
-    else (line.match(/[^ ]* ?/g) || []).filter(Boolean).forEach(w => push(w));
-  });
-  if (cur) out.push(cur);
-  return out.map(x => x.replace(/\s+$/, ''));
-}
-function reportParts(range, kind) {
-  const r = blocksFor(range, kind || 'registros');
-  const title = kind === 'victorias' ? 'VICTORIAS' : 'REGISTRO DE DIALOGO INTERNO';
-  const whole = [r.head].concat(r.blocks).join('\n\n');
-  if (bytesOf(whole) <= PARTE_MAX) return [whole];
-  const pieces = [];
-  r.blocks.forEach(b => { if (bytesOf(b) <= PARTE_MAX - 200) pieces.push(b); else splitLong(b, PARTE_MAX - 200).forEach((x, i) => pieces.push(i ? '(continúa)\n' + x : x)); });
-  const parts = []; let cur = [];
-  const size = arr => bytesOf(arr.join('\n\n')) + 200;
-  pieces.forEach(pc => { if (cur.length && size(cur.concat(pc)) > PARTE_MAX) { parts.push(cur); cur = []; } cur.push(pc); });
-  if (cur.length) parts.push(cur);
-  return parts.map((arr, i) => {
-    const h = i === 0 ? r.head + '\nSe envía en ' + parts.length + ' partes. Parte 1 de ' + parts.length + '.'
-      : title + ' · Parte ' + (i + 1) + ' de ' + parts.length + (reportWho() ? '\n' + reportWho() : '');
-    return [h].concat(arr).join('\n\n');
-  });
-}
-
 function viewEnviar() {
+  if (state.range !== 'ultimo' && state.range !== 'todo') state.range = settings.lastSent ? 'ultimo' : 'todo';
   if (state.range === 'ultimo' && !settings.lastSent) state.range = 'todo';
-  if (state.rangeV === 'ultimo' && !settings.lastSentVict) state.rangeV = 'todo';
-  const kind = state.sendKind, V = kind === 'victorias', range = V ? state.rangeV : state.range, last = V ? settings.lastSentVict : settings.lastSent;
-  const opts = [['ultimo', 'Desde el último'], ['todo', V ? 'Todas' : 'Todos']];
-  const n = itemsInRange(range, kind);
+  loadDevos(); loadLogo();
+  const range = state.range, last = settings.lastSent;
+  const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
+  const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
   let h = '<header class="top"><h1>Enviar a mi consejero</h1></header>';
-  h += '<fieldset class="seg"><legend class="sr-only">Qué enviar</legend>' + [['registros', 'Registros'], ['victorias', 'Victorias']].map(([v, l]) => '<label class="opt"><input type="radio" name="kind" value="' + v + '"' + (kind === v ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</fieldset>';
-  h += '<fieldset class="seg"><legend class="sr-only">Qué registros enviar</legend>' + opts.map(([v, l]) => {
+  h += '<fieldset class="seg"><legend class="sr-only">Qué enviar</legend>' + [['ultimo', 'Desde el último'], ['todo', 'Todo']].map(([v, l]) => {
     const dis = v === 'ultimo' && !last;
-    return '<label class="opt"><input type="radio" name="' + (V ? 'rangeV' : 'range') + '" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
+    return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
   }).join('') + '</fieldset>';
-  h += '<p class="send-sum"><strong>' + (V ? plural(victInRange(range).length, 'victoria', 'victorias') + (devosInRange(range).length ? ' y ' + plural(devosInRange(range).length, 'devocional', 'devocionales') : '') : plural(n, 'registro', 'registros')) + '</strong> · ' + esc(rangeInfo(range, kind).label) + '</p>';
-  if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el envío)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
-  h += '<pre class="preview" id="report" aria-label="Texto que se enviará">' + esc(buildReport(range, kind)) + '</pre>';
+  h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
+    '<li><span>Registros</span><b>' + nr + '</b></li>' +
+    '<li><span>Victorias</span><b>' + nv + '</b></li>' +
+    '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>' +
+    '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^Todo, d/, 'd').replace(/^Desde el último envío, el/, 'desde tu último envío, el')) + '. Incluye una portada, tus registros, tus victorias y un calendario con los días en que hiciste el devocional.</p></section>';
+  if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
+  const algo = nr + nv + dh > 0;
   h += '<div class="stack">';
-  const parts = n ? reportParts(range, kind) : [''];
-  if (navigator.share && !inFrame && parts.length > 1) {
-    const done = partsDone(parts);
-    h += '<p class="parts-note">Son varios registros y WhatsApp corta los mensajes largos, así que se enviarán en <strong>' + parts.length + ' partes</strong>. Toca cada botón en orden y elige el mismo chat.</p>';
-    h += parts.map((_, i) => '<button class="btn ' + (done.has(i) ? 'btn-ghost part-done' : 'btn-primary') + '" data-action="share-part" data-part="' + i + '">' + (done.has(i) ? '✓ ' : ICON.share) + '<span>' + (done.has(i) ? 'Parte ' + (i + 1) + ' enviada' : 'Enviar parte ' + (i + 1) + ' de ' + parts.length) + '</span></button>').join('');
-    h += '<button class="btn btn-ghost" data-action="copy">' + ICON.copy + '<span>Copiar todo el texto</span></button>';
-  }
-  else if (navigator.share && !inFrame) h += '<button class="btn btn-primary" data-action="share"' + (n ? '' : ' disabled') + '>' + ICON.share + '<span>Compartir con mi consejero</span></button><button class="btn btn-ghost" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
-  else h += '<button class="btn btn-primary" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
-  h += '<p class="muted">' + (last ? 'Último envío: ' + whenLabel(last) + '.' : (V ? 'Todavía no has enviado victorias.' : 'Todavía no has enviado registros.')) + '</p></div>';
+  h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir informe con mi consejero</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
+  h += '<p class="muted">' + (algo ? '' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
   return h;
 }
 
@@ -1345,7 +1264,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.32</p>';
+  h += '<p class="foot">Metanoia 2.33</p>';
   return h;
 }
 
@@ -1531,6 +1450,299 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
+/* PDF-START: generador de PDF mínimo (Helvetica estándar, texto real, imagen JPEG). Sin librerías. */
+const PDF_W = {r:[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],
+b:[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556],
+i:[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500]};
+const CP1252 = { 0x20AC: 128, 0x201A: 130, 0x0192: 131, 0x201E: 132, 0x2026: 133, 0x2020: 134, 0x2021: 135, 0x02C6: 136, 0x2030: 137, 0x0160: 138, 0x2039: 139, 0x0152: 140, 0x017D: 142, 0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2013: 150, 0x2014: 151, 0x02DC: 152, 0x2122: 153, 0x0161: 154, 0x203A: 155, 0x0153: 156, 0x017E: 158, 0x0178: 159 };
+// Convierte texto a bytes Windows-1252 (como cadena de caracteres 0–255). Lo que no existe (emojis) se omite.
+function pdfWin(s) {
+  s = String(s == null ? '' : s).normalize('NFC').replace(/[‐‑‒―]/g, '-').replace(/[   ]/g, ' ').replace(/\t/g, ' ');
+  let out = '';
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c >= 32 && c < 127) out += ch;
+    else if (c >= 160 && c <= 255) out += String.fromCharCode(c);
+    else if (CP1252[c]) out += String.fromCharCode(CP1252[c]);
+  }
+  return out;
+}
+function pdfWidth(w, font, size) { const t = PDF_W[font]; let n = 0; for (let i = 0; i < w.length; i++) { const c = w.charCodeAt(i); n += t[c - 32] || 0; } return n * size / 1000; }
+// Parte un texto (ya en Windows-1252) en líneas que caben en maxW. Respeta los saltos de línea.
+function pdfWrap(text, font, size, maxW) {
+  const out = [];
+  String(text).split('\n').forEach(par => {
+    const words = par.split(/ +/); let line = '';
+    if (!par.trim()) { out.push(''); return; }
+    words.forEach(w => {
+      if (!w) return;
+      const tryL = line ? line + ' ' + w : w;
+      if (pdfWidth(tryL, font, size) <= maxW) { line = tryL; return; }
+      if (line) out.push(line);
+      line = '';
+      while (pdfWidth(w, font, size) > maxW) { // palabra más larga que la línea
+        let k = w.length; while (k > 1 && pdfWidth(w.slice(0, k), font, size) > maxW) k--;
+        out.push(w.slice(0, k)); w = w.slice(k);
+      }
+      line = w;
+    });
+    out.push(line);
+  });
+  return out;
+}
+function pdfEsc(s) { return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+function pdfRGB(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(x => +x.toFixed(3)).join(' '); }
+function jpegSize(b) { // lee ancho y alto del marcador SOF
+  let i = 2;
+  while (i < b.length) {
+    if (b[i] !== 0xFF) { i++; continue; }
+    const m = b[i + 1], len = b[i + 2] << 8 | b[i + 3];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: b[i + 5] << 8 | b[i + 6], w: b[i + 7] << 8 | b[i + 8] };
+    i += 2 + len;
+  }
+  return null;
+}
+class PDFDoc {
+  constructor(opts) {
+    this.W = 595.28; this.H = 841.89; this.M = 48; this.bottom = this.H - 58;
+    this.pages = []; this.logo = opts && opts.logo && jpegSize(opts.logo) ? opts.logo : null;
+    this.onNewPage = opts && opts.onNewPage; this.newPage(true);
+  }
+  newPage(first) { this.cur = []; this.pages.push(this.cur); this.y = this.M; if (!first && this.onNewPage) this.onNewPage(this); }
+  ensure(h) { if (this.y + h > this.bottom) { this.newPage(); return true; } return false; }
+  op(s) { this.cur.push(s); }
+  text(x, y, s, font, size, color) { // y = línea base medida desde arriba
+    this.op('BT /F' + ({ r: 1, b: 2, i: 3 }[font]) + ' ' + size + ' Tf ' + pdfRGB(color || '#15231E') + ' rg ' + x.toFixed(2) + ' ' + (this.H - y).toFixed(2) + ' Td (' + pdfEsc(s) + ') Tj ET');
+  }
+  textRight(xr, y, s, font, size, color) { this.text(xr - pdfWidth(s, font, size), y, s, font, size, color); }
+  textCenter(xc, y, s, font, size, color) { this.text(xc - pdfWidth(s, font, size) / 2, y, s, font, size, color); }
+  rect(x, y, w, h, fill, stroke, r) {
+    const Y = this.H - y - h; let p;
+    if (r) {
+      const k = 0.5523 * r, X2 = x + w, Y2 = Y + h;
+      p = (x + r) + ' ' + Y + ' m ' + (X2 - r) + ' ' + Y + ' l ' + (X2 - r + k) + ' ' + Y + ' ' + X2 + ' ' + (Y + r - k) + ' ' + X2 + ' ' + (Y + r) + ' c ' +
+        X2 + ' ' + (Y2 - r) + ' l ' + X2 + ' ' + (Y2 - r + k) + ' ' + (X2 - r + k) + ' ' + Y2 + ' ' + (X2 - r) + ' ' + Y2 + ' c ' +
+        (x + r) + ' ' + Y2 + ' l ' + (x + r - k) + ' ' + Y2 + ' ' + x + ' ' + (Y2 - r + k) + ' ' + x + ' ' + (Y2 - r) + ' c ' +
+        x + ' ' + (Y + r) + ' l ' + x + ' ' + (Y + r - k) + ' ' + (x + r - k) + ' ' + Y + ' ' + (x + r) + ' ' + Y + ' c h';
+      p = p.replace(/(\d+\.\d{3})\d+/g, '$1');
+    } else p = x.toFixed(2) + ' ' + Y.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re';
+    let s = 'q ';
+    if (fill) s += pdfRGB(fill) + ' rg ';
+    if (stroke) s += pdfRGB(stroke) + ' RG 0.8 w ';
+    this.op(s + p + ' ' + (fill && stroke ? 'B' : fill ? 'f' : 'S') + ' Q');
+  }
+  line(x1, y1, x2, y2, color, w) { this.op('q ' + pdfRGB(color) + ' RG ' + (w || 0.6) + ' w ' + x1.toFixed(2) + ' ' + (this.H - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (this.H - y2).toFixed(2) + ' l S Q'); }
+  image(x, y, w, h) { if (this.logo) this.op('q ' + w + ' 0 0 ' + h + ' ' + x.toFixed(2) + ' ' + (this.H - y - h).toFixed(2) + ' cm /Im1 Do Q'); }
+  // Escribe un párrafo con salto de página automático. Devuelve la altura usada.
+  para(s, opts) {
+    const o = Object.assign({ x: this.M, w: this.W - 2 * this.M, font: 'r', size: 10.5, lead: 1.42, color: '#15231E' }, opts || {});
+    const lines = pdfWrap(pdfWin(s), o.font, o.size, o.w), lh = o.size * o.lead;
+    lines.forEach(l => { this.ensure(lh); this.y += lh; if (l) this.text(o.x, this.y - lh * 0.28, l, o.font, o.size, o.color); });
+    return lines.length * lh;
+  }
+  heightOf(s, font, size, w, lead) { return pdfWrap(pdfWin(s), font, size, w).length * size * (lead || 1.42); }
+  bytes(meta) {
+    const enc = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
+    const chunks = []; let pos = 0; const offs = [];
+    const add = x => { const b = typeof x === 'string' ? enc(x) : x; chunks.push(b); pos += b.length; };
+    const n = this.pages.length, imgId = this.logo ? 6 : 0, first = this.logo ? 7 : 6;
+    const obj = (id, body) => { offs[id] = pos; add(id + ' 0 obj\n'); body(); add('\nendobj\n'); };
+    add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => add('<< /Type /Pages /Count ' + n + ' /Kids [' + this.pages.map((_, i) => (first + i * 2) + ' 0 R').join(' ') + '] >>'));
+    ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique'].forEach((f, i) => obj(3 + i, () => add('<< /Type /Font /Subtype /Type1 /BaseFont /' + f + ' /Encoding /WinAnsiEncoding >>')));
+    if (this.logo) { const sz = jpegSize(this.logo); obj(6, () => { add('<< /Type /XObject /Subtype /Image /Width ' + sz.w + ' /Height ' + sz.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + this.logo.length + ' >>\nstream\n'); add(this.logo); add('\nendstream'); }); }
+    const res = '<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>' + (imgId ? ' /XObject << /Im1 6 0 R >>' : '') + ' >>';
+    this.pages.forEach((ops, i) => {
+      const pid = first + i * 2, cid = pid + 1, content = ops.join('\n');
+      obj(pid, () => add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + this.W + ' ' + this.H + '] /Resources ' + res + ' /Contents ' + cid + ' 0 R >>'));
+      obj(cid, () => add('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'));
+    });
+    const infoId = first + n * 2;
+    obj(infoId, () => add('<< /Title (' + pdfEsc(pdfWin(meta && meta.title || 'Informe')) + ') /Producer (Metanoia) /Creator (Metanoia) >>'));
+    const xref = pos, total = infoId + 1;
+    let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    add(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R /Info ' + infoId + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    const out = new Uint8Array(pos); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; });
+    return out;
+  }
+}
+/* PDF-END */
+/* INFORME-START: arma el informe para el consejero. data = { nombre, consejero, periodo, generado, registros, victorias, cats, devo } */
+function informePDF(data, logo) {
+  const C = { ink: '#15231E', muted: '#5A6A64', line: '#D6DFDA', accent: '#2B6A4D', soft: '#E0EDE6', bg: '#F1F4F2', danger: '#A3392A', dsoft: '#F6E6E2', faint: '#B4BFBA' };
+  const fD = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fDs = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fT = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const fM = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' });
+  const up = s => s ? s.charAt(0).toLocaleUpperCase('es') + s.slice(1) : s;
+  const k = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const W = (s) => pdfWin(s);
+  const who = data.nombre ? 'Informe de ' + data.nombre : 'Informe para el consejero';
+  const doc = new PDFDoc({
+    logo: logo,
+    onNewPage: d => { // encabezado breve en las páginas siguientes
+      d.text(d.M, d.M + 2, W('Metanoia · ' + who), 'b', 8.5, C.muted);
+      d.textRight(d.W - d.M, d.M + 2, W(data.periodo), 'r', 8.5, C.muted);
+      d.line(d.M, d.M + 9, d.W - d.M, d.M + 9, C.line);
+      d.y = d.M + 26;
+    }
+  });
+  const M = doc.M, CW = doc.W - 2 * M;
+
+  /* Portada */
+  const L = 66;
+  if (doc.logo) { doc.image(M, doc.y, L, L); }
+  const tx = doc.logo ? M + L + 16 : M;
+  doc.text(tx, doc.y + 30, 'Metanoia', 'b', 26, C.accent);
+  doc.text(tx, doc.y + 50, W('Registro de dialogo interno · Informe para el consejero'), 'r', 11, C.muted);
+  doc.y += L + 18;
+  doc.line(M, doc.y, M + CW, doc.y, C.accent, 1.4);
+  doc.y += 16;
+
+  const rows = [['Aconsejado', data.nombre || '—'], ['Consejero', data.consejero || '—'], ['Período', data.periodo], ['Generado', up(fD.format(data.generado)) + ', ' + fT.format(data.generado)]];
+  const rowH = 19, boxH = rows.length * rowH + 16;
+  doc.rect(M, doc.y, CW, boxH, C.bg, null, 6);
+  rows.forEach((r, i) => {
+    const yy = doc.y + 8 + i * rowH + 13;
+    doc.text(M + 14, yy, W(r[0]), 'b', 9.5, C.muted);
+    doc.text(M + 104, yy, W(r[1]), 'r', 10.5, C.ink);
+  });
+  doc.y += boxH + 16;
+
+  // Resumen
+  const dv = data.devo, hechos = dv ? dv.dias.filter(x => x.estado === 'hecho').length : 0, posibles = dv ? dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length : 0;
+  const stats = [[String(data.registros.length), data.registros.length === 1 ? 'registro' : 'registros'], [String(data.victorias.length), data.victorias.length === 1 ? 'victoria' : 'victorias'], [hechos + ' de ' + posibles, 'días con devocional']];
+  const sw = (CW - 20) / 3;
+  stats.forEach((s, i) => {
+    const x = M + i * (sw + 10);
+    doc.rect(x, doc.y, sw, 58, '#FFFFFF', C.line, 6);
+    doc.textCenter(x + sw / 2, doc.y + 29, W(s[0]), 'b', 20, C.accent);
+    doc.textCenter(x + sw / 2, doc.y + 46, W(s[1]), 'r', 9.5, C.muted);
+  });
+  doc.y += 58 + 26;
+
+  const section = (title, sub) => {
+    doc.ensure(60);
+    doc.rect(M, doc.y, 4, 18, C.accent);
+    doc.text(M + 12, doc.y + 14, W(title), 'b', 15, C.ink);
+    if (sub) doc.textRight(M + CW, doc.y + 14, W(sub), 'r', 9.5, C.muted);
+    doc.y += 30;
+  };
+  const empty = s => { doc.para(s, { font: 'i', size: 10.5, color: C.muted }); doc.y += 14; };
+
+  /* Registros */
+  section('Registros de diálogo interno', data.registros.length ? data.registros.length + (data.registros.length === 1 ? ' registro' : ' registros') : '');
+  if (!data.registros.length) empty('No hay registros en este período.');
+  const PASOS = [['situacion', 'Desencadenante'], ['pensamiento', '¿Qué me dije?'], ['dios', '¿Qué dice Dios?'], ['verdad', 'Mi nueva respuesta en fe']];
+  const TX = M + 14, TW = CW - 14;
+  data.registros.forEach((e, i) => {
+    const f = new Date(e.fecha), okF = !isNaN(f);
+    const head = 'Registro ' + (i + 1) + (okF ? ' · ' + up(fDs.format(f)) + ' · ' + fT.format(f) : '');
+    const firstText = e.situacion || '—';
+    doc.ensure(22 + 14 + doc.heightOf(firstText, 'r', 10.5, TW) + 4);
+    doc.rect(M, doc.y, CW, 22, C.soft, null, 4);
+    doc.text(M + 10, doc.y + 15, W(head), 'b', 10.5, C.accent);
+    doc.y += 30;
+    PASOS.forEach(([key, label], j) => {
+      const est = key === 'dios' ? doc.heightOf((e.citas || '') + '\n' + (e.palabra || ''), 'r', 10.5, TW) : doc.heightOf(e[key] || '—', 'r', 10.5, TW);
+      doc.ensure(12 + Math.min(est, 110));
+      doc.text(TX, doc.y + 9, W((j + 1) + '  ' + label.toLocaleUpperCase('es')), 'b', 8, C.muted);
+      doc.y += 12;
+      if (key === 'dios') {
+        if (e.citas) doc.para(e.citas, { x: TX, w: TW, font: 'b', size: 10.5, color: C.accent });
+        if (e.palabra) doc.para(e.palabra, { x: TX, w: TW });
+        if (!e.citas && !e.palabra) doc.para('—', { x: TX, w: TW, color: C.faint });
+      } else {
+        const raw = pdfWin(e[key] || '').replace(/ {2,}/g, ' ').trim();
+        const v = key === 'pensamiento' && raw ? '«' + raw.replace(/^[«"“']+|[»"”']+$/g, '').trim() + '»' : raw;
+        doc.para(v || '—', { x: TX, w: TW, color: v ? C.ink : C.faint, font: key === 'pensamiento' && v ? 'i' : 'r' });
+      }
+      doc.y += 7;
+    });
+    if (e.reps) doc.para('Este pensamiento volvió ' + e.reps + (e.reps === 1 ? ' vez' : ' veces') + '.', { x: TX, w: TW, font: 'i', size: 9.5, color: C.muted });
+    doc.y += 12;
+  });
+
+  /* Victorias */
+  doc.y += 6;
+  section('Victorias', data.victorias.length ? data.victorias.length + (data.victorias.length === 1 ? ' victoria' : ' victorias') : '');
+  if (!data.victorias.length) empty('No hay victorias en este período.');
+  const cats = (data.cats || []).slice();
+  data.victorias.forEach(v => { if (!cats.includes(v.categoria)) cats.push(v.categoria); });
+  cats.forEach(cat => {
+    const list = data.victorias.filter(v => v.categoria === cat).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+    if (!list.length) return;
+    doc.ensure(50);
+    doc.text(M, doc.y + 11, W(cat + ' (' + list.length + ')'), 'b', 11.5, C.accent);
+    doc.y += 16; doc.line(M, doc.y, M + CW, doc.y, C.line); doc.y += 8;
+    list.forEach(v => {
+      doc.ensure(14 + doc.heightOf(v.texto, 'r', 10.5, TW));
+      const vf = new Date(v.fecha);
+      doc.text(TX, doc.y + 9, W(isNaN(vf) ? '' : up(fDs.format(vf))), 'b', 8.5, C.muted);
+      doc.y += 12;
+      doc.para(v.texto, { x: TX, w: TW });
+      if (v.gracia) doc.para('Cómo vi a Dios obrar: ' + v.gracia, { x: TX, w: TW, font: 'i', size: 10, color: C.muted });
+      doc.y += 10;
+    });
+    doc.y += 6;
+  });
+
+  /* Devocional diario */
+  if (dv && dv.dias.length) {
+    doc.y += 6;
+    section('Devocional diario', hechos + ' de ' + posibles + ' días');
+    doc.para(posibles ? 'Hizo el devocional ' + hechos + ' de ' + posibles + ' días del período.' + (dv.nota ? ' ' + dv.nota : '') : 'No hubo devocionales disponibles en este período.', { size: 10.5, color: C.ink });
+    doc.y += 10;
+  }
+  if (dv && posibles) {
+    // calendarios mensuales, tres por fila
+    const months = []; dv.dias.forEach(d => { const mk = d.fecha.getFullYear() * 12 + d.fecha.getMonth(); let m = months.find(x => x.mk === mk); if (!m) { m = { mk: mk, first: new Date(d.fecha.getFullYear(), d.fecha.getMonth(), 1), map: {} }; months.push(m); } m.map[d.fecha.getDate()] = d.estado; });
+    const cell = 20, gap = 2, pitch = cell + gap, mw = pitch * 7 - gap, colGap = (CW - 3 * mw) / 2;
+    const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    for (let r = 0; r < months.length; r += 3) {
+      const row = months.slice(r, r + 3);
+      const weeksOf = m => { const off = (m.first.getDay() + 6) % 7, nd = new Date(m.first.getFullYear(), m.first.getMonth() + 1, 0).getDate(); return Math.ceil((off + nd) / 7); };
+      const rowH = 16 + 14 + Math.max.apply(null, row.map(weeksOf)) * pitch;
+      doc.ensure(rowH + 8);
+      row.forEach((m, ci) => {
+        const x0 = M + ci * (mw + colGap), y0 = doc.y;
+        doc.text(x0, y0 + 11, W(up(fM.format(m.first))), 'b', 10, C.ink);
+        DIAS.forEach((d, i) => doc.textCenter(x0 + i * pitch + cell / 2, y0 + 26, d, 'b', 7.5, C.muted));
+        const off = (m.first.getDay() + 6) % 7, nd = new Date(m.first.getFullYear(), m.first.getMonth() + 1, 0).getDate();
+        for (let day = 1; day <= nd; day++) {
+          const idx = off + day - 1, cx = x0 + (idx % 7) * pitch, cy = y0 + 30 + Math.floor(idx / 7) * pitch, st = m.map[day];
+          if (st === 'hecho') { doc.rect(cx, cy, cell, cell, C.accent, null, 3); doc.textCenter(cx + cell / 2, cy + 13.5, String(day), 'b', 8, '#FFFFFF'); }
+          else if (st === 'no') { doc.rect(cx, cy, cell, cell, C.dsoft, null, 3); doc.textCenter(cx + cell / 2, cy + 13.5, String(day), 'r', 8, C.danger); }
+          else doc.textCenter(cx + cell / 2, cy + 13.5, String(day), 'r', 8, C.faint);
+        }
+      });
+      doc.y += rowH + 10;
+    }
+    // leyenda
+    doc.ensure(20);
+    let lx = M;
+    [[C.accent, 'Lo hizo'], [C.dsoft, 'No lo hizo'], [null, 'Fuera del período o sin devocional']].forEach(([col, lab]) => {
+      if (col) doc.rect(lx, doc.y, 10, 10, col, null, 2); else doc.rect(lx, doc.y, 10, 10, null, C.faint, 2);
+      doc.text(lx + 15, doc.y + 8.5, W(lab), 'r', 9, C.muted);
+      lx += 15 + pdfWidth(W(lab), 'r', 9) + 22;
+    });
+    doc.y += 22;
+  }
+
+  // pie de página con numeración
+  const n = doc.pages.length;
+  doc.pages.forEach((ops, i) => {
+    doc.cur = ops;
+    doc.line(M, doc.H - 40, doc.W - M, doc.H - 40, C.line);
+    doc.text(M, doc.H - 26, W('Metanoia · Confidencial: preparado para el consejero'), 'r', 8, C.muted);
+    doc.textRight(doc.W - M, doc.H - 26, W('Página ' + (i + 1) + ' de ' + n), 'r', 8, C.muted);
+  });
+  return doc.bytes({ title: who + ' · ' + data.periodo });
+}
+/* INFORME-END */
+
 /* ---------- enviar, copiar, respaldo ---------- */
 function legacyCopy(text) {
   try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
@@ -1538,33 +1750,74 @@ function legacyCopy(text) {
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return legacyCopy(text); }
 }
-function curRange() { return state.sendKind === 'victorias' ? state.rangeV : state.range; }
 function markSent() {
   const now = new Date().toISOString();
-  if (state.sendKind === 'victorias') { settings.lastSentVict = now; state.rangeV = 'ultimo'; } else { settings.lastSent = now; state.range = 'ultimo'; }
+  settings.lastSent = now; settings.lastSentVict = now; state.range = 'ultimo';
   settingsChanged();
 }
-async function doShare() {
-  const text = buildReport(curRange(), state.sendKind);
-  try { await navigator.share({ title: state.sendKind === 'victorias' ? 'Victorias' : 'Registro de dialogo interno', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
-  catch (err) { if (err && err.name === 'AbortError') return; doCopy(); }
+// Logo del informe: se carga al abrir «Enviar» para que el PDF se arme al instante al tocar el botón.
+let logoBytes = null, logoPromise = null;
+function loadLogo() {
+  if (!logoPromise) logoPromise = fetch('logo-informe.jpg').then(r => r.ok ? r.arrayBuffer() : null).then(b => { logoBytes = b ? new Uint8Array(b) : null; }).catch(() => { logoBytes = null; });
+  return logoPromise;
 }
-// Recuerda qué partes ya se enviaron (solo mientras el texto no cambie).
-let partsState = { key: '', done: new Set() };
-function partsDone(parts) { const key = parts.join('\u0000'); if (partsState.key !== key) partsState = { key: key, done: new Set() }; return partsState.done; }
-async function doSharePart(i) {
-  const parts = reportParts(curRange(), state.sendKind); const done = partsDone(parts);
-  try {
-    await navigator.share({ text: parts[i] });
-    done.add(i);
-    if (done.size === parts.length) { partsState = { key: '', done: new Set() }; markSent(); render(); toast('Listo, enviaste las ' + parts.length + ' partes. La próxima vez, «Desde el último» empezará aquí.'); }
-    else { render(); const next = parts.findIndex((_, j) => !done.has(j)); toast('Parte ' + (i + 1) + ' enviada. Ahora envía la parte ' + (next + 1) + '.'); }
-  } catch (err) { if (err && err.name === 'AbortError') return; toast('No se pudo compartir. Usa «Copiar todo el texto».'); }
+const fLong = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+function primeraFecha() {
+  const f = devoHechosList().map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })
+    .concat(entries.map(e => new Date(e.fecha)), victorias.map(v => new Date(v.fecha))).filter(d => !isNaN(d) && d <= new Date());
+  return f.length ? new Date(Math.min.apply(null, f)) : null;
 }
-async function doCopy() {
-  const text = buildReport(curRange(), state.sendKind);
-  if (await copyText(text)) { markSent(); render(); toast('Texto copiado. Pégalo en WhatsApp o en un correo para tu consejero.'); }
-  else toast('No se pudo copiar. Mantén presionado el texto para seleccionarlo.');
+function informePeriodo(range) {
+  if (range === 'ultimo' && settings.lastSent) return 'Desde el último envío, el ' + fLong.format(new Date(settings.lastSent));
+  const p = primeraFecha();
+  return p ? 'Todo, desde el ' + fLong.format(p) : 'Todo';
+}
+// Días del período con su estado de devocional: hecho, no (había devocional y no lo marcó), sin (no había devocional o es hoy y aún no lo hace).
+const DEVO_MAX_DIAS = 120;
+function devoPeriodo(range) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let start = null, nota = '';
+  if (range === 'ultimo' && settings.lastSent) { start = new Date(settings.lastSent); }
+  else start = primeraFecha() || new Date(hoy.getTime() - 6 * 864e5);
+  start.setHours(0, 0, 0, 0);
+  const min = new Date(hoy); min.setDate(min.getDate() - (DEVO_MAX_DIAS - 1));
+  if (start < min) { start = min; nota = 'El calendario muestra los últimos 4 meses.'; }
+  const dias = [];
+  for (const d = new Date(start); d <= hoy; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d), hecho = !!(devosH[k] && devosH[k].hecho), disp = DEVOS ? !!DEVOS[devoKeyOf(d)] : true;
+    dias.push({ fecha: new Date(d), estado: hecho ? 'hecho' : (!disp || k === dayKey(hoy)) ? 'sin' : 'no' });
+  }
+  return { dias: dias, nota: nota };
+}
+function informeData() {
+  const range = state.range;
+  return {
+    nombre: (settings.nombre || '').trim(), consejero: (settings.consejeroNombre || '').trim(),
+    periodo: informePeriodo(range), generado: new Date(), cats: VCATS, devo: devoPeriodo(range),
+    registros: entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(e => ({
+      fecha: e.fecha, situacion: (e.situacion || '').trim(), pensamiento: unquote(e.pensamiento), citas: (e.citas || '').trim(),
+      palabra: (e.palabra || '').trim(), verdad: (e.verdad || '').trim(), reps: (e.reps || []).length })),
+    victorias: victInRange(range).map(v => ({ fecha: v.fecha, categoria: v.categoria, texto: (v.texto || '').trim(), gracia: (v.gracia || '').trim() }))
+  };
+}
+function informeNombre() {
+  const n = (settings.nombre || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ');
+  return 'Metanoia - ' + (n ? n + ' - ' : '') + dayKey(new Date()) + '.pdf';
+}
+function downloadFile(file) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+async function doInforme() {
+  let file;
+  try { file = new File([informePDF(informeData(), logoBytes)], informeNombre(), { type: 'application/pdf' }); }
+  catch (err) { console.error(err); toast('No se pudo crear el informe.'); return; }
+  if (canShareFiles() && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Informe para mi consejero' }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  downloadFile(file); markSent(); render(); toast('Informe descargado. Envíaselo a tu consejero desde Archivos.');
 }
 
 function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
@@ -1727,9 +1980,7 @@ document.addEventListener('click', async ev => {
     case 'remove-ref': removeRef(b.dataset.ref); break;
     case 'add-typed-ref': if (!addTypedRefs()) { const i = $('#f-ref-nuevo'); if (i) i.focus(); } break;
     case 'help': await modal('Ayuda urgente', helpHTML(), [{ key: 'close', label: 'Volver', cls: 'btn-primary' }]); break;
-    case 'share': doShare(); break;
-    case 'share-part': doSharePart(+b.dataset.part); break;
-    case 'copy': doCopy(); break;
+    case 'informe': doInforme(); break;
     case 'backup': doBackup(); break;
     case 'go-install': goTab('ajustes', true); setTimeout(() => { const el = $('#instalar'); if (el) el.scrollIntoView(); }, 0); break;
     case 'hide-install': settings.installHidden = true; saveSettings(); render(); break;
@@ -1772,7 +2023,6 @@ document.addEventListener('input', ev => {
     settings[t.dataset.setting] = t.value;
     if (t.dataset.setting === 'consejeroNombre' || t.dataset.setting === 'consejeroTel') settings.consejeroEditado = true;
     settingsChanged();
-    const r = $('#report'); if (r) r.textContent = buildReport(curRange(), state.sendKind);
     return;
   }
   if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; return; }
@@ -1782,8 +2032,6 @@ document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'devo-date') { pickDevoDate(t.value); return; }
   if (t.name === 'range') { state.range = t.value; render(); return; }
-  if (t.name === 'rangeV') { state.rangeV = t.value; render(); return; }
-  if (t.name === 'kind') { state.sendKind = t.value; render(); return; }
   if (t.name === 'vf-cat' && state.vform) { state.vform.categoria = t.value; return; }
   if (t.id === 'restore-file' && t.files && t.files[0]) {
     const fr = new FileReader(); fr.onload = () => restoreFrom(String(fr.result)); fr.readAsText(t.files[0]); t.value = '';

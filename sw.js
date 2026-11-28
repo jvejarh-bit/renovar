@@ -1,6 +1,6 @@
 /* Metanoia: guarda la app en el teléfono para que funcione sin internet.
    Al cambiar algún archivo, sube el número de CACHE para que los teléfonos tomen la versión nueva. */
-const CACHE = 'renovar-v47';
+const CACHE = 'renovar-v48';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,8 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './devocionales.json'
+  './devocionales.json',
+  './logo-informe.jpg'
 ];
 
 self.addEventListener('install', event => {
