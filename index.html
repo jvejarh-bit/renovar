@@ -237,6 +237,9 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
 .devo-sec p:last-child{font-size:17px;line-height:1.55}
 .devo-ora{font-style:italic}
+.devo-pick{position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.devo-pick span{font-size:11px}
+.devo-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;border:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .devo-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .devo-saved{color:var(--accent)}
 .vict-card{display:grid;gap:6px;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit}
@@ -1025,6 +1028,14 @@ function toggleDevoHecho() {
   renderDevo();
 }
 function devoHechosList() { return Object.keys(devosH).filter(k => devosH[k] && devosH[k].hecho).sort(); }
+const isoDay = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+// Al elegir una fecha en el calendario, abre el devocional de ese día.
+function pickDevoDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return;
+  const key = m[2] + '-' + m[3];
+  if (DEVOS && DEVOS[key]) { state.devo = key; renderDevo(); $('#devo').scrollTop = 0; }
+  else { toast('Todavía no hay devocional para esa fecha.'); renderDevo(); }
+}
 function devoSaved(key) { return (settings.devoVerdades || []).some(v => v.key === key); }
 function showDevo(key) {
   if (!DEVOS || !DEVOS[key]) return;
@@ -1035,7 +1046,7 @@ function renderDevo() {
   const key = state.devo, d = DEVOS[key], keys = devoKeys(), i = keys.indexOf(key), date = devoDate(key);
   const saved = devoSaved(key);
   const short = date.getDate() + ' ' + new Intl.DateTimeFormat('es-CL', { month: 'short' }).format(date).replace('.', '');
-  let h = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="devo-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cerrar</button><p class="ed-title">Devocional</p><p class="ed-count">' + esc(short) + '</p></header></div>';
+  let h = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="devo-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cerrar</button><p class="ed-title">Devocional</p><label class="ed-count devo-pick">' + esc(short) + ' <span aria-hidden="true">▾</span><input type="date" id="devo-date" value="' + isoDay(date) + '" min="' + isoDay(devoDate(keys[0])) + '" max="' + isoDay(devoDate(keys[keys.length - 1])) + '" aria-label="Elegir la fecha del devocional"></label></header></div>';
   h += '<div class="ed"><article class="devo">';
   h += '<p class="eyebrow">' + esc(cap(fDay.format(date))) + ' · ' + esc(d.semana) + '</p><h1 class="devo-h">' + esc(d.titulo) + '</h1>';
   h += '<div class="devo-lee"><span class="ex-l">Lee</span><div class="refs">' + refLinks(d.lee) + '</div></div>';
@@ -1330,7 +1341,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.24</p>';
+  h += '<p class="foot">Metanoia 2.25</p>';
   return h;
 }
 
@@ -1765,6 +1776,7 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.id === 'devo-date') { pickDevoDate(t.value); return; }
   if (t.name === 'range') { state.range = t.value; render(); return; }
   if (t.name === 'rangeV') { state.rangeV = t.value; render(); return; }
   if (t.name === 'kind') { state.sendKind = t.value; render(); return; }
