@@ -997,13 +997,15 @@ function devoDate(key) {
   if (m < now.getMonth() + 1 - 6) y++; // un devocional de enero visto en diciembre es del año siguiente
   return new Date(y, m - 1, d);
 }
-function devoKeys() { return DEVOS ? Object.keys(DEVOS).sort() : []; }
+// Ordenados por fecha real (diciembre sigue con enero del año siguiente).
+function devoKeys() { return DEVOS ? Object.keys(DEVOS).sort((a, b) => devoDate(a) - devoDate(b)) : []; }
 // El de hoy; si hoy no hay, el próximo disponible.
 function devoToday() {
   const keys = devoKeys(); if (!keys.length) return null;
   const hoy = devoKeyOf(new Date());
   if (DEVOS[hoy]) return { key: hoy, today: true };
-  return { key: keys.find(k => k > hoy) || keys[0], today: false };
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  return { key: keys.find(k => devoDate(k) > now) || keys[0], today: false };
 }
 function devoCardHTML() {
   if (!DEVOS) { loadDevos(); return '<section><h2 class="sec-h">Devocional</h2><p class="panel muted">Cargando devocional…</p></section>'; }
@@ -1328,7 +1330,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.23</p>';
+  h += '<p class="foot">Metanoia 2.24</p>';
   return h;
 }
 
