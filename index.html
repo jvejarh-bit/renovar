@@ -178,6 +178,8 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .opt:has(input:disabled){opacity:.5;cursor:default}
 .send-sum{font-size:16px}
 .send-sum strong{font-variant-numeric:tabular-nums}
+.parts-note{margin:0;font-size:15px;line-height:1.5;color:var(--ink);background:var(--accent-soft);border-radius:var(--r);padding:12px 14px}
+.part-done{color:var(--accent)}
 .preview{white-space:pre-wrap;font:14px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:320px;overflow:auto;margin:0;overflow-wrap:anywhere}
 .stack{display:grid;gap:10px}
 .muted{color:var(--muted);font-size:15px}
@@ -952,15 +954,17 @@ function entriesInRange(range) {
     return new Date(e.fecha) >= r.from || (e.reps || []).some(x => new Date(x) >= r.from);
   });
 }
-function buildReport(range) {
+// El informe se arma por bloques (encabezado + un bloque por registro) para poder dividirlo en partes.
+function reportWho() { return [settings.nombre ? 'De: ' + settings.nombre : '', settings.consejeroNombre ? 'Para: ' + settings.consejeroNombre : ''].filter(Boolean).join(' · '); }
+function reportBlocks(range) {
   const list = entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const L = ['SELF-TALK LOG'];
-  const who = [settings.nombre ? 'De: ' + settings.nombre : '', settings.consejeroNombre ? 'Para: ' + settings.consejeroNombre : ''].filter(Boolean).join(' · ');
-  if (who) L.push(who);
-  L.push(rangeInfo(range).label + ' · ' + plural(list.length, 'registro', 'registros'));
-  if (!list.length) { L.push('', '(No hay registros en este período.)'); return L.join('\n'); }
-  list.forEach((e, i) => {
-    L.push('', '— ' + (i + 1) + '. ' + cap(fDay.format(new Date(e.fecha))) + ', ' + timeLabel(e.fecha) + ' —');
+  const head = ['SELF-TALK LOG'];
+  if (reportWho()) head.push(reportWho());
+  head.push(rangeInfo(range).label + ' · ' + plural(list.length, 'registro', 'registros'));
+  if (!list.length) head.push('', '(No hay registros en este período.)');
+  const blocks = list.map((e, i) => {
+    const L = [];
+    L.push('— ' + (i + 1) + '. ' + cap(fDay.format(new Date(e.fecha))) + ', ' + timeLabel(e.fecha) + ' —');
     L.push('1. Desencadenante: ' + (e.situacion ? e.situacion.trim() : '—'));
     L.push('2. ¿Qué me dije?: ' + quote(e.pensamiento));
     const w = [e.citas ? '(' + e.citas.trim() + ')' : '', e.palabra ? e.palabra.trim() : ''].filter(Boolean).join(' ');
@@ -968,8 +972,44 @@ function buildReport(range) {
     L.push('4. Mi nueva respuesta en fe: ' + (e.verdad ? e.verdad.trim() : '—'));
     const n = (e.reps || []).length;
     if (n) L.push('Volvió ' + plural(n, 'vez', 'veces') + '.');
+    return L.join('\n');
   });
-  return L.join('\n');
+  return { head: head.join('\n'), blocks: blocks };
+}
+function buildReport(range) {
+  const r = reportBlocks(range);
+  return [r.head].concat(r.blocks).join('\n\n');
+}
+// WhatsApp corta el texto compartido a los 4096 bytes. Si el informe es más largo, se divide en partes
+// (sin cortar un registro, salvo que uno solo no quepa) y cada parte se envía con su propio botón.
+const PARTE_MAX = 3600; // bytes, con margen para el encabezado de cada parte
+const bytesOf = t => new TextEncoder().encode(t).length;
+function splitLong(text, max) {
+  const out = []; let cur = '';
+  const push = piece => { const next = cur ? cur + piece : piece; if (bytesOf(next) <= max) cur = next; else { if (cur) out.push(cur); cur = piece; } };
+  // (sin lookbehind en las expresiones, para que funcione en iPhones con iOS antiguo)
+  (text.match(/[^\n]*\n|[^\n]+$/g) || []).forEach(line => {
+    if (bytesOf(line) <= max) push(line);
+    else (line.match(/[^ ]* ?/g) || []).filter(Boolean).forEach(w => push(w));
+  });
+  if (cur) out.push(cur);
+  return out.map(x => x.replace(/\s+$/, ''));
+}
+function reportParts(range) {
+  const r = reportBlocks(range);
+  const whole = [r.head].concat(r.blocks).join('\n\n');
+  if (bytesOf(whole) <= PARTE_MAX) return [whole];
+  const pieces = [];
+  r.blocks.forEach(b => { if (bytesOf(b) <= PARTE_MAX - 200) pieces.push(b); else splitLong(b, PARTE_MAX - 200).forEach((x, i) => pieces.push(i ? '(continúa)\n' + x : x)); });
+  const parts = []; let cur = [];
+  const size = arr => bytesOf(arr.join('\n\n')) + 200;
+  pieces.forEach(pc => { if (cur.length && size(cur.concat(pc)) > PARTE_MAX) { parts.push(cur); cur = []; } cur.push(pc); });
+  if (cur.length) parts.push(cur);
+  return parts.map((arr, i) => {
+    const h = i === 0 ? r.head + '\nSe envía en ' + parts.length + ' partes. Parte 1 de ' + parts.length + '.'
+      : 'SELF-TALK LOG · Parte ' + (i + 1) + ' de ' + parts.length + (reportWho() ? '\n' + reportWho() : '');
+    return [h].concat(arr).join('\n\n');
+  });
 }
 
 function viewEnviar() {
@@ -985,7 +1025,14 @@ function viewEnviar() {
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el envío)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
   h += '<pre class="preview" id="report" aria-label="Texto que se enviará">' + esc(buildReport(state.range)) + '</pre>';
   h += '<div class="stack">';
-  if (navigator.share && !inFrame) h += '<button class="btn btn-primary" data-action="share"' + (n ? '' : ' disabled') + '>' + ICON.share + '<span>Compartir con mi consejero</span></button><button class="btn btn-ghost" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
+  const parts = n ? reportParts(state.range) : [''];
+  if (navigator.share && !inFrame && parts.length > 1) {
+    const done = partsDone(parts);
+    h += '<p class="parts-note">Son varios registros y WhatsApp corta los mensajes largos, así que se enviarán en <strong>' + parts.length + ' partes</strong>. Toca cada botón en orden y elige el mismo chat.</p>';
+    h += parts.map((_, i) => '<button class="btn ' + (done.has(i) ? 'btn-ghost part-done' : 'btn-primary') + '" data-action="share-part" data-part="' + i + '">' + (done.has(i) ? '✓ ' : ICON.share) + '<span>' + (done.has(i) ? 'Parte ' + (i + 1) + ' enviada' : 'Enviar parte ' + (i + 1) + ' de ' + parts.length) + '</span></button>').join('');
+    h += '<button class="btn btn-ghost" data-action="copy">' + ICON.copy + '<span>Copiar todo el texto</span></button>';
+  }
+  else if (navigator.share && !inFrame) h += '<button class="btn btn-primary" data-action="share"' + (n ? '' : ' disabled') + '>' + ICON.share + '<span>Compartir con mi consejero</span></button><button class="btn btn-ghost" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
   else h += '<button class="btn btn-primary" data-action="copy"' + (n ? '' : ' disabled') + '>' + ICON.copy + '<span>Copiar texto</span></button>';
   h += '<p class="muted">' + (settings.lastSent ? 'Último envío: ' + whenLabel(settings.lastSent) + '.' : 'Todavía no has enviado registros.') + '</p></div>';
   return h;
@@ -1027,7 +1074,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Privacidad</h2><p class="muted">' + (cloud.user ? PRIVACIDAD_NUBE : 'Lo que escribes queda guardado solo en este teléfono, dentro de la app. No se envía a ningún servidor. Tu consejero lo ve únicamente cuando tú se lo envías.' + (cloudDisponible() ? ' Si creas tu cuenta, también se guarda en internet.' : '')) + '</p></section>';
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.12</p>';
+  h += '<p class="foot">Metanoia 2.13</p>';
   return h;
 }
 
@@ -1218,6 +1265,18 @@ async function doShare() {
   try { await navigator.share({ title: 'Self-Talk Log', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
   catch (err) { if (err && err.name === 'AbortError') return; doCopy(); }
 }
+// Recuerda qué partes ya se enviaron (solo mientras el texto no cambie).
+let partsState = { key: '', done: new Set() };
+function partsDone(parts) { const key = parts.join('\u0000'); if (partsState.key !== key) partsState = { key: key, done: new Set() }; return partsState.done; }
+async function doSharePart(i) {
+  const parts = reportParts(state.range); const done = partsDone(parts);
+  try {
+    await navigator.share({ text: parts[i] });
+    done.add(i);
+    if (done.size === parts.length) { partsState = { key: '', done: new Set() }; markSent(); render(); toast('Listo, enviaste las ' + parts.length + ' partes. La próxima vez, «Desde el último» empezará aquí.'); }
+    else { render(); const next = parts.findIndex((_, j) => !done.has(j)); toast('Parte ' + (i + 1) + ' enviada. Ahora envía la parte ' + (next + 1) + '.'); }
+  } catch (err) { if (err && err.name === 'AbortError') return; toast('No se pudo compartir. Usa «Copiar todo el texto».'); }
+}
 async function doCopy() {
   const text = buildReport(state.range);
   if (await copyText(text)) { markSent(); render(); toast('Texto copiado. Pégalo en WhatsApp o en un correo para tu consejero.'); }
@@ -1372,6 +1431,7 @@ document.addEventListener('click', async ev => {
     case 'add-typed-ref': if (!addTypedRefs()) { const i = $('#f-ref-nuevo'); if (i) i.focus(); } break;
     case 'help': await modal('Ayuda urgente', helpHTML(), [{ key: 'close', label: 'Volver', cls: 'btn-primary' }]); break;
     case 'share': doShare(); break;
+    case 'share-part': doSharePart(+b.dataset.part); break;
     case 'copy': doCopy(); break;
     case 'backup': doBackup(); break;
     case 'go-install': goTab('ajustes', true); setTimeout(() => { const el = $('#instalar'); if (el) el.scrollIntoView(); }, 0); break;
