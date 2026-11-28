@@ -838,7 +838,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
 }
 
 const TABS = ['verdades', 'registros', 'victorias', 'enviar', 'ajustes'];
-const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null };
+const state = { tab: 'verdades', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null };
 
 function persist() { save(K_ENTRIES, entries); }
 // Borrador del registro en curso: se guarda aquí y también en la cuenta.
@@ -1386,7 +1386,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.51</p>';
+  h += '<p class="foot">Metanoia 2.52</p>';
   return h;
 }
 
@@ -2050,7 +2050,7 @@ async function openBible(ref, ev) {
 
 /* ---------- navegación ---------- */
 function goTab(tab, push) {
-  if (!TABS.includes(tab)) tab = 'registros';
+  if (!TABS.includes(tab)) tab = 'verdades';
   state.tab = tab; state.view = 'tab';
   if (push && location.hash !== '#' + tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } }
   render(); window.scrollTo(0, 0);
@@ -2652,7 +2652,7 @@ window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if
 
 /* ---------- inicio ---------- */
 const h0 = location.hash.slice(1);
-state.tab = TABS.includes(h0) ? h0 : (h0 === 'devocional' ? 'verdades' : 'registros');
+state.tab = TABS.includes(h0) ? h0 : 'verdades';
 render();
 if (h0 === 'devocional') abrirDevoHoy();
 renderInstall();
