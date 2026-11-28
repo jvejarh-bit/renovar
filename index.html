@@ -256,7 +256,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 /* barra inferior */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:3px max(8px,env(safe-area-inset-right)) max(3px,var(--sb)) max(8px,env(safe-area-inset-left))}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;color:var(--muted);text-decoration:none;font:600 11px/1.2 var(--font-ui)}
-.tabbar a[aria-current="page"]{color:var(--accent)}
+.tabbar a[aria-current="page"]{color:var(--accent);font-weight:700}
+.tabbar a svg{box-sizing:content-box;padding:3px 16px;border-radius:999px;transition:background-color .15s}
+.tabbar a[aria-current="page"] svg{background:color-mix(in srgb,var(--accent) 16%,transparent);stroke-width:2.2}
 
 /* editor */
 #editor{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
@@ -1384,7 +1386,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.49</p>';
+  h += '<p class="foot">Metanoia 2.50</p>';
   return h;
 }
 
