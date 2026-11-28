@@ -192,6 +192,18 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .opt input{accent-color:var(--accent);width:20px;height:20px;margin:0;flex:none}
 .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .opt:has(input:disabled){opacity:.5;cursor:default}
+.seg-v{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:0;padding:0;overflow:hidden}
+.seg-v .opt-v{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;min-height:60px;-webkit-tap-highlight-color:transparent}
+.seg-v .opt-v + .opt-v,.seg-v .fechas-in{border-top:1px solid var(--line)}
+.seg-v .opt-v input{accent-color:var(--accent);width:22px;height:22px;margin:0;flex:none}
+.seg-v .opt-v span{display:grid;gap:1px;flex:1;min-width:0}
+.seg-v .opt-v b{font:600 16px/1.3 var(--font-ui)}
+.seg-v .opt-v small{color:var(--muted);font-size:13.5px;line-height:1.3}
+.seg-v .opt-v:has(input:checked){background:var(--accent-soft)}
+.seg-v .opt-v:has(input:checked) b{color:var(--accent)}
+.seg-v .opt-v:has(input:disabled){opacity:.5;cursor:default}
+.seg-v .fechas-in{display:grid;gap:8px;padding:12px 14px 14px;background:var(--accent-soft)}
+.seg-v .fechas-in p{margin:0;font-size:13.5px}
 .send-sum{font-size:16px}
 .send-sum strong{font-variant-numeric:tabular-nums}
 .parts-note{margin:0;font-size:15px;line-height:1.5;color:var(--ink);background:var(--accent-soft);border-radius:var(--r);padding:12px 14px}
@@ -1288,14 +1300,18 @@ function viewEnviar() {
   const range = state.range, last = settings.lastSent;
   const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
   const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
-  let h = '<header class="top"><h1>Enviar a mi consejero</h1></header>';
-  h += '<fieldset class="seg seg-3"><legend class="sr-only">Qué enviar</legend>' + [['ultimo', 'Desde el último'], ['todo', 'Todo'], ['fechas', 'Fechas']].map(([v, l]) => {
+  let h = '<header class="top"><h1>Enviar informe</h1></header>';
+  const opciones = [['ultimo', 'Desde el último envío', last ? 'Lo nuevo desde el ' + fShort.format(new Date(last)) : 'Aún no has enviado ningún informe'],
+    ['todo', 'Todo', 'Todos tus registros y victorias'], ['fechas', 'Entre fechas', 'Para volver a enviar un período']];
+  h += '<fieldset class="seg-v"><legend class="sr-only">Qué enviar</legend>' + opciones.map(([v, l, d]) => {
     const dis = v === 'ultimo' && !last;
-    return '<label class="opt"><input type="radio" name="range" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span>' + l + '</span></label>';
-  }).join('') + '</fieldset>';
-  if (range === 'fechas') { fechasRango(); const hoy = dayKey(new Date());
+    return '<label class="opt-v"><input type="radio" name="range" value="' + v + '"' + (range === v ? ' checked' : '') + (dis ? ' disabled' : '') + '><span><b>' + l + '</b><small>' + esc(d) + '</small></span></label>';
+  }).join('') + '%%FECHAS%%</fieldset>';
+  let fechasHTML = '';
+  if (range === 'fechas') { fechasRango(); const hoy = dayKey(new Date()); const h0 = h; h = '';
     h += '<div class="fechas"><label class="fld"><span>Desde</span><input type="date" id="f-desde" value="' + state.fDesde + '" max="' + state.fHasta + '"></label><label class="fld"><span>Hasta</span><input type="date" id="f-hasta" value="' + state.fHasta + '" min="' + state.fDesde + '" max="' + hoy + '"></label></div>';
-    h += '<p class="muted">Para volver a enviar un período. No cambia la fecha de tu último envío.</p>'; }
+    h += '<p class="muted">No cambia la fecha de tu último envío.</p>'; fechasHTML = '<div class="fechas-in">' + h + '</div>'; h = h0; }
+  h = h.replace('%%FECHAS%%', fechasHTML);
   h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
     '<li><span>Victorias</span><b>' + nv + '</b></li>' +
@@ -1304,7 +1320,7 @@ function viewEnviar() {
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
   const algo = nr + nv + dh > 0;
   h += '<div class="stack">';
-  h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir informe con mi consejero</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
+  h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir mi informe</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
   h += '<p class="muted">' + (algo ? '' : range === 'fechas' ? 'No hay registros, victorias ni devocionales en esas fechas. ' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
   return h;
 }
@@ -1368,7 +1384,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.47</p>';
+  h += '<p class="foot">Metanoia 2.48</p>';
   return h;
 }
 
