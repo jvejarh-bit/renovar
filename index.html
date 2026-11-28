@@ -413,8 +413,8 @@ body.install-on #toast{bottom:calc(64px + var(--install-h,0px) + var(--sb))}
 <body>
 <div id="app" class="app"><main id="main"></main></div>
 <nav class="tabbar" aria-label="Secciones">
-  <a href="#registros" data-tab="registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span>Registros</span></a>
   <a href="#verdades" data-tab="verdades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 7v6M9 10h6"/></svg><span>Verdades</span></a>
+  <a href="#registros" data-tab="registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span>Registros</span></a>
   <a href="#victorias" data-tab="victorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>Victorias</span></a>
   <a href="#enviar" data-tab="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/></svg><span>Enviar</span></a>
   <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a>
@@ -837,7 +837,7 @@ if (!settings.consejeroEditado && (CONSEJERO.nombre || CONSEJERO.tel) && (settin
   settings.consejeroNombre = CONSEJERO.nombre; settings.consejeroTel = CONSEJERO.tel; save(K_SETTINGS, settings);
 }
 
-const TABS = ['registros', 'verdades', 'victorias', 'enviar', 'ajustes'];
+const TABS = ['verdades', 'registros', 'victorias', 'enviar', 'ajustes'];
 const state = { tab: 'registros', view: 'tab', id: null, q: '', range: settings.lastSent ? 'ultimo' : 'todo', editor: null, devo: null, vform: null };
 
 function persist() { save(K_ENTRIES, entries); }
@@ -1386,7 +1386,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<button class="link danger" data-action="wipe">Borrar todos los registros de este teléfono</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.50</p>';
+  h += '<p class="foot">Metanoia 2.51</p>';
   return h;
 }
 
