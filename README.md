@@ -1,4 +1,4 @@
-# Self-Talk Log
+# Registro de dialogo interno
 
 Lleva tu registro en cuatro simples pasos:
 

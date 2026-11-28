@@ -1181,7 +1181,7 @@ function entriesInRange(range) {
 function reportWho() { return [settings.nombre ? 'De: ' + settings.nombre : '', settings.consejeroNombre ? 'Para: ' + settings.consejeroNombre : ''].filter(Boolean).join(' · '); }
 function reportBlocks(range) {
   const list = entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const head = ['SELF-TALK LOG'];
+  const head = ['REGISTRO DE DIALOGO INTERNO'];
   if (reportWho()) head.push(reportWho());
   head.push(rangeInfo(range).label + ' · ' + plural(list.length, 'registro', 'registros'));
   if (!list.length) head.push('', '(No hay registros en este período.)');
@@ -1248,7 +1248,7 @@ function splitLong(text, max) {
 }
 function reportParts(range, kind) {
   const r = blocksFor(range, kind || 'registros');
-  const title = kind === 'victorias' ? 'VICTORIAS' : 'SELF-TALK LOG';
+  const title = kind === 'victorias' ? 'VICTORIAS' : 'REGISTRO DE DIALOGO INTERNO';
   const whole = [r.head].concat(r.blocks).join('\n\n');
   if (bytesOf(whole) <= PARTE_MAX) return [whole];
   const pieces = [];
@@ -1328,7 +1328,7 @@ function viewAjustes() {
   h += '<section class="panel"><h2>Sobre este registro</h2><p class="muted">Sirve para renovar el entendimiento, reemplazando los pensamientos falsos por la verdad. Repítelo cada vez que el pensamiento vuelva: los caminos nuevos se fortalecen con la repetición.</p><div class="refs">' + refLinks('Romanos 12:2; 2 Corintios 10:5') + '</div></section>';
   h += '<section class="panel urgent" id="ayuda"><h2>Ayuda urgente</h2>' + helpHTML() + '</section>';
   h += '<button class="btn btn-ghost danger" data-action="wipe">Borrar todos los registros</button>';
-  h += '<p class="foot">Metanoia 2.22</p>';
+  h += '<p class="foot">Metanoia 2.23</p>';
   return h;
 }
 
@@ -1529,7 +1529,7 @@ function markSent() {
 }
 async function doShare() {
   const text = buildReport(curRange(), state.sendKind);
-  try { await navigator.share({ title: 'Self-Talk Log', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
+  try { await navigator.share({ title: state.sendKind === 'victorias' ? 'Victorias' : 'Registro de dialogo interno', text: text }); markSent(); render(); toast('Listo. La próxima vez, «Desde el último» empezará aquí.'); }
   catch (err) { if (err && err.name === 'AbortError') return; doCopy(); }
 }
 // Recuerda qué partes ya se enviaron (solo mientras el texto no cambie).
