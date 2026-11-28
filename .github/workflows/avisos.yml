@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '2,17,32,47 * * * *'   # cada 15 minutos; el script decide a quién le toca según su hora local
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Correo de una cuenta para enviarle un aviso de prueba ahora (vacío = envío normal)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -29,6 +34,7 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PRUEBA: ${{ github.event.inputs.prueba }}
         run: python scripts/avisos.py
       # GitHub pausa las tareas programadas tras 60 días sin cambios en el repositorio; esto las mantiene activas.
       - name: Mantener activa la tarea

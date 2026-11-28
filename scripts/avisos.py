@@ -146,6 +146,17 @@ def main():
     def guardar(uid, cambios):
         db.collection('usuarios').document(uid).update(cambios)
 
+    prueba = os.environ.get('PRUEBA', '').strip().lower()
+    if prueba:
+        # Envío de prueba: un aviso ahora mismo a los teléfonos de esa cuenta (por correo).
+        from firebase_admin import auth
+        uid = auth.get_user_by_email(prueba).uid
+        user = db.collection('usuarios').document(uid).get().to_dict() or {}
+        disps = {k: v for k, v in (user.get('dispositivos') or {}).items() if isinstance(v, dict) and v.get('activo') and v.get('sub')}
+        print('Dispositivos con recordatorios activos:', len(disps))
+        for k, d in disps.items():
+            print(k, (d.get('sub') or {}).get('endpoint', '')[:40], enviar(d['sub'], {'title': 'Metanoia', 'body': 'Prueba: los recordatorios funcionan. ✓', 'url': APP, 'tag': 'prueba'}))
+        return 0
     usuarios = ((d.id, d.to_dict() or {}) for d in db.collection('usuarios').stream())
     n = correr(usuarios, enviar, guardar)
     print('Avisos enviados:', n)
