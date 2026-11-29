@@ -70,23 +70,23 @@ def mensajes(user, ahora):
 
     devo = DEVOS.get(local.strftime('%m-%d'))
     if devo and en_hora('devo') and avisos.get('devo') != hoy and quiere('devo'):
-        out.append(('devo', {'title': 'Devocional de hoy', 'body': devo['titulo'] + ' · Lee ' + devo['lee'],
+        out.append(('devo', {'title': 'Devocional', 'body': devo['titulo'] + ' · Lee ' + devo['lee'],
                              'url': APP + '#devocional', 'tag': 'devo'}, quiere('devo')))
     if devo and en_hora('verdad') and avisos.get('verdad') != hoy and quiere('verdad'):
-        out.append(('verdad', {'title': 'Verdad para repetir', 'body': devo['verdad'] + (' (' + devo['verdadRef'] + ')' if devo.get('verdadRef') else ''),
+        out.append(('verdad', {'title': 'Verdad del día', 'body': devo['verdad'] + (' (' + devo['verdadRef'] + ')' if devo.get('verdadRef') else ''),
                                'url': APP + '#verdades', 'tag': 'verdad'}, quiere('verdad')))
     if en_hora('inactivo') and avisos.get('inactivo') != hoy and quiere('inactivo'):
         n = dias_desde(fecha(perfil.get('ultimoRegistro')), fecha(avisos.get('inactivo')), desde)
         if n >= DIAS_INACTIVO:
             sin = dias_desde(fecha(perfil.get('ultimoRegistro')), desde)
-            out.append(('inactivo', {'title': '¿Cómo va tu mente?',
+            out.append(('inactivo', {'title': 'Registro',
                                      'body': 'Hace %d días que no escribes un registro. Cuando aparezca un pensamiento que te quite la paz, anótalo y responde con la verdad de Dios.' % sin,
                                      'url': APP + '#registros', 'tag': 'inactivo'}, quiere('inactivo')))
     if en_hora('informe') and avisos.get('informe') != hoy and quiere('informe'):
         n = dias_desde(fecha(ajustes.get('lastSent')), fecha(avisos.get('informe')), desde)
         if n >= DIAS_INFORME:
             sin = dias_desde(fecha(ajustes.get('lastSent')), desde)
-            out.append(('informe', {'title': 'Hora de enviar tu informe',
+            out.append(('informe', {'title': 'Tu informe',
                                     'body': 'Han pasado %d días desde tu último informe. Compártelo con tu consejero para que pueda acompañarte.' % sin,
                                     'url': APP + '#enviar', 'tag': 'informe'}, quiere('informe')))
     return out, hoy, disps
