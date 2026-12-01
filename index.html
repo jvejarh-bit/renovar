@@ -1430,7 +1430,7 @@ function notasHTML() {
   let h = '<section><h2 class="sec-h">Para mi próxima sesión</h2><div class="acc-group notas">' +
     '<div class="nota-add"><label class="sr-only" for="nota-txt">Nueva nota</label><textarea id="nota-txt" rows="1" placeholder="Escribe una duda o un tema…"></textarea>' +
     '<button type="button" class="btn btn-primary" data-action="nota-add" aria-label="Agregar nota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
-  if (!act.length) h += '<p class="nota-vacia muted">Anota aquí las dudas que te surjan durante la semana para no olvidarlas. Irán al comienzo de tu informe.</p>';
+  if (!act.length) h += '<p class="nota-vacia muted">Anota aquí las dudas que te surjan durante la semana para no olvidarlas.</p>';
   h += act.map(notaFila).join('');
   if (hist.length) h += accHTML({ cls: 'nota-hist', ico: ICO_N.hist, titulo: 'Ya conversadas', resumen: plural(hist.length, 'nota', 'notas'), body: hist.map(notaFila).join(''), full: true });
   return h + '</div></section>';
@@ -1549,7 +1549,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.67</p>';
+  h += '<p class="foot">Metanoia 2.68</p>';
   return h;
 }
 
