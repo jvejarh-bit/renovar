@@ -294,6 +294,20 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
 .devo-sec p:last-child{font-size:17px;line-height:1.55}
 .devo-ora{font-style:italic}
+.notas .nota-add{display:flex;gap:8px;padding:12px;align-items:flex-end}
+.notas .nota-add textarea{flex:1;min-height:46px;resize:none;font-size:16px;padding:11px 12px}
+.notas .nota-add .btn{width:48px;min-height:46px;padding:0;flex:none}
+.notas .nota-add .btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.notas .nota-vacia{margin:0;padding:0 14px 14px;font-size:14.5px}
+.nota{display:flex;gap:11px;width:100%;text-align:left;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;cursor:pointer}
+.nota:active{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.nota .acc-i{width:32px;height:32px;border-radius:9px}
+.nota-t{display:grid;gap:3px;min-width:0;flex:1}
+.nota-t > span{font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.nota-t small{color:var(--muted);font-size:13px}
+.nota-env{font-style:normal;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px;margin-left:4px;font-size:12px}
+.notas details.acc{border-top:1px solid var(--line)}
+#modal textarea{width:100%;font-size:16px}
 .devo-cierre{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .devo-row{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:15px 14px}
 .devo-row + .devo-row{border-top:1px solid var(--line)}
@@ -428,7 +442,7 @@ body.install-on #toast{bottom:calc(64px + var(--install-h,0px) + var(--sb))}
   <a href="#verdades" data-tab="verdades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M12 7v6M9 10h6"/></svg><span>Verdades</span></a>
   <a href="#registros" data-tab="registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span>Registros</span></a>
   <a href="#victorias" data-tab="victorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>Victorias</span></a>
-  <a href="#enviar" data-tab="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/></svg><span>Enviar</span></a>
+  <a href="#enviar" data-tab="enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12"/></svg><span>Sesión</span></a>
   <a href="#ajustes" data-tab="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Ajustes</span></a>
 </nav>
 <div id="editor" aria-label="Registrando"></div>
@@ -860,6 +874,18 @@ let victorias = load(K_VICT, []);
 if (!Array.isArray(victorias)) victorias = [];
 function persistV() { save(K_VICT, victorias); }
 let devosH = load(K_DEVOH, {}) || {};
+// Notas para la próxima sesión (se guardan en la cuenta dentro de «perfil.notas»).
+const K_NOTAS = 'renovar.notas.v1';
+let notas = (load(K_NOTAS, []) || []).filter(n => n && n.id);
+function persistN() { save(K_NOTAS, notas); scheduleSync(); }
+function notasVivas() { return notas.filter(n => !n.borrado); }
+function notasParaSesion() { return notasVivas().filter(n => n.estado !== 'conversada').sort((a, b) => String(a.creado).localeCompare(String(b.creado))); }
+function nuevaNota(texto, origen, tipo) {
+  const now = new Date().toISOString();
+  notas.push({ id: uid(), texto: texto.trim(), creado: now, actualizado: now, origen: origen || '', tipo: tipo || '', estado: 'pendiente', enviada: null, borrado: false });
+  persistN();
+}
+function cambiarNota(id, cambios) { const n = notas.find(x => x.id === id); if (!n) return; Object.assign(n, cambios, { actualizado: new Date().toISOString() }); persistN(); }
 function saveSettings() { save(K_SETTINGS, settings); }
 
 /* ---------- utilidades ---------- */
@@ -1061,6 +1087,7 @@ function viewDetalle() {
     '</article>' +
     '<section class="again"><button class="btn btn-primary" data-action="again" data-id="' + esc(e.id) + '">' + ICON.repeat + '<span>Volvió este pensamiento</span></button>' +
     '<p class="again-note">' + (n ? 'Volvió ' + plural(n, 'vez', 'veces') + '. La última, ' + whenLabel(last) + '.' : 'Cuando vuelva, toca el botón y repite la verdad. Los caminos nuevos se fortalecen con la repetición.') + '</p></section>' +
+    '<button class="btn btn-ghost" data-action="reg-nota" data-id="' + esc(e.id) + '" style="width:100%">Llevar a la sesión</button>' +
     '<div class="detail-actions"><button class="btn btn-ghost" data-action="edit" data-id="' + esc(e.id) + '">Editar</button><button class="btn btn-ghost danger" data-action="delete" data-id="' + esc(e.id) + '">Eliminar</button></div>';
 }
 
@@ -1157,6 +1184,7 @@ function renderDevo() {
   const hecho = devoHecho(key);
   h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? ICO_CHECK + '<span>Devocional realizado</span>' : '<span>Marcar como realizado</span>' + ICO_CHECK) + '</button>';
   h += '<button type="button" class="btn btn-ghost" data-action="devo-registro">Hacer un registro con esto</button>';
+  h += '<button type="button" class="btn btn-ghost" data-action="devo-nota">Anotar una duda para la sesión</button>';
   h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
   h += '</article></div>';
   $('#devo').innerHTML = h;
@@ -1359,7 +1387,8 @@ function viewEnviar() {
   const range = state.range, last = settings.lastSent;
   const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
   const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
-  let h = '<header class="top"><h1>Enviar informe</h1></header>';
+  const nn = notasParaSesion().length;
+  let h = '<header class="top"><h1>Sesión</h1></header>' + notasHTML() + '<h2 class="sec-h">Informe</h2>';
   const opciones = [['ultimo', 'Desde el último envío', last ? 'Lo nuevo desde el ' + fShort.format(new Date(last)) : 'Aún no has enviado ningún informe'],
     ['todo', 'Todo', 'Todos tus registros y victorias'], ['fechas', 'Entre fechas', 'Para volver a enviar un período']];
   h += '<fieldset class="seg-v"><legend class="sr-only">Qué enviar</legend>' + opciones.map(([v, l, d]) => {
@@ -1372,16 +1401,68 @@ function viewEnviar() {
     h += '<p class="muted">No cambia la fecha de tu último envío.</p>'; fechasHTML = '<div class="fechas-in">' + h + '</div>'; h = h0; }
   h = h.replace('%%FECHAS%%', fechasHTML);
   h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
+    (nn ? '<li><span>Notas para la sesión</span><b>' + nn + '</b></li>' : '') +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
     '<li><span>Victorias</span><b>' + nv + '</b></li>' +
     (dh === 0 && nr + nv === 0 ? '<li><span class="muted">Aún no has marcado devocionales</span></li></ul>' : '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>') +
     '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^[DE]/, c => c.toLowerCase())) + '</p></section>';
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
-  const algo = nr + nv + dh > 0;
+  const algo = nr + nv + dh + nn > 0;
   h += '<div class="stack">';
   h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir mi informe</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
   h += '<p class="muted">' + (algo ? '' : range === 'fechas' ? 'No hay registros, victorias ni devocionales en esas fechas. ' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
   return h;
+}
+
+const ICO_N = {
+  devo: '<svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg>',
+  registro: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg>',
+  nota: '<svg viewBox="0 0 24 24"><path d="M12 20s-.1 0 0 0M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1.1-1.3 2v.6"/><circle cx="12" cy="12" r="9.5"/></svg>',
+  hist: '<svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/><path d="M12 8v4.5l3 2"/></svg>'
+};
+function notaFila(n) {
+  const f = new Date(n.creado), meta = (isNaN(f) ? '' : fShort.format(f)) + (n.origen ? ' · ' + n.origen : '');
+  return '<button type="button" class="nota" data-action="nota" data-id="' + esc(n.id) + '"><span class="acc-i" aria-hidden="true">' + (ICO_N[n.tipo] || ICO_N.nota) + '</span>' +
+    '<span class="nota-t"><span>' + esc(n.texto) + '</span><small>' + esc(meta) + (n.estado === 'enviada' ? ' <em class="nota-env">Enviada</em>' : '') + '</small></span></button>';
+}
+function notasHTML() {
+  const act = notasParaSesion(), hist = notasVivas().filter(n => n.estado === 'conversada').sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
+  let h = '<h2 class="sec-h">Para mi próxima sesión</h2><section class="acc-group notas">' +
+    '<div class="nota-add"><label class="sr-only" for="nota-txt">Nueva nota</label><textarea id="nota-txt" rows="1" placeholder="Escribe una duda o un tema…"></textarea>' +
+    '<button type="button" class="btn btn-primary" data-action="nota-add" aria-label="Agregar nota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
+  if (!act.length) h += '<p class="nota-vacia muted">Anota aquí las dudas que te surjan durante la semana para no olvidarlas. Irán al comienzo de tu informe.</p>';
+  h += act.map(notaFila).join('');
+  if (hist.length) h += accHTML({ cls: 'nota-hist', ico: ICO_N.hist, titulo: 'Ya conversadas', resumen: plural(hist.length, 'nota', 'notas'), body: hist.map(notaFila).join(''), full: true });
+  return h + '</section>';
+}
+function notaAgregar() {
+  const t = $('#nota-txt'); const v = t ? t.value.trim() : '';
+  if (!v) { if (t) t.focus(); return; }
+  nuevaNota(v); render(); toast('Nota guardada para tu próxima sesión.');
+}
+async function notaAcciones(id) {
+  const n = notas.find(x => x.id === id); if (!n) return;
+  let texto = n.texto;
+  const body = '<label class="sr-only" for="m-nota">Nota</label><textarea id="m-nota" rows="4">' + esc(n.texto) + '</textarea>';
+  const acts = n.estado === 'conversada'
+    ? [{ key: 'save', label: 'Guardar cambios', cls: 'btn-primary' }, { key: 'reabrir', label: 'Volver a «Para mi próxima sesión»' }, { key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }, { key: 'no', label: 'Cancelar' }]
+    : [{ key: 'save', label: 'Guardar cambios', cls: 'btn-primary' }, { key: 'conv', label: 'Ya la conversamos' }, { key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }, { key: 'no', label: 'Cancelar' }];
+  const p = modal('Nota para la sesión', body, acts);
+  const ta = $('#m-nota'); if (ta) ta.addEventListener('input', () => { texto = ta.value; });
+  const k = await p;
+  if (k === 'save' && texto.trim()) cambiarNota(id, { texto: texto.trim() });
+  else if (k === 'conv') { cambiarNota(id, { estado: 'conversada' }); toast('Nota marcada como conversada.'); }
+  else if (k === 'reabrir') cambiarNota(id, { estado: n.enviada ? 'enviada' : 'pendiente' });
+  else if (k === 'del') { cambiarNota(id, { borrado: true, texto: '' }); toast('Nota eliminada.'); }
+  render();
+}
+async function notaDesde(origen, tipo) {
+  let texto = '';
+  const p = modal('Anotar para la sesión', '<p class="muted">' + esc(origen) + '</p><label class="sr-only" for="m-nota">Nota</label><textarea id="m-nota" rows="4" placeholder="Escribe tu duda o lo que quieras conversar…"></textarea>',
+    [{ key: 'ok', label: 'Guardar nota', cls: 'btn-primary' }, { key: 'no', label: 'Cancelar' }]);
+  const ta = $('#m-nota'); if (ta) { ta.addEventListener('input', () => { texto = ta.value; }); setTimeout(() => ta.focus(), 50); }
+  const k = await p;
+  if (k === 'ok' && texto.trim()) { nuevaNota(texto, origen, tipo); toast('Nota guardada en «Sesión».'); }
 }
 
 function helpHTML() {
@@ -1468,7 +1549,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.65</p>';
+  h += '<p class="foot">Metanoia 2.66</p>';
   return h;
 }
 
@@ -1839,6 +1920,24 @@ function informePDF(data, logo) {
   };
   const empty = s => { doc.para(s, { font: 'i', size: 10.5, color: C.muted }); doc.y += 14; };
 
+  /* Notas para la sesión */
+  const notasP = data.notas || [];
+  if (notasP.length) {
+    section('Para conversar en la sesión', notasP.length + (notasP.length === 1 ? ' nota' : ' notas'));
+    notasP.forEach((n, i) => {
+      const f = new Date(n.fecha), meta = (isNaN(f) ? '' : up(fDs.format(f))) + (n.origen ? ' · ' + n.origen : '');
+      const hT = doc.heightOf(n.texto, 'r', 11, CW - 34);
+      doc.ensure(hT + 30);
+      doc.rect(M, doc.y, 22, 22, C.soft, null, 11);
+      doc.textCenter(M + 11, doc.y + 15, String(i + 1), 'b', 10.5, C.accent);
+      const y0 = doc.y; doc.y += 2;
+      doc.para(n.texto, { x: M + 34, w: CW - 34, size: 11, color: C.ink });
+      if (meta) doc.text(M + 34, doc.y + 10, W(meta), 'r', 9, C.muted);
+      doc.y = Math.max(doc.y + (meta ? 22 : 8), y0 + 30);
+    });
+    doc.y += 8;
+  }
+
   /* Registros */
   section('Registros de diálogo interno', data.registros.length ? data.registros.length + (data.registros.length === 1 ? ' registro' : ' registros') : '');
   if (!data.registros.length) empty('No hay registros en este período.');
@@ -1961,6 +2060,12 @@ function markSent() {
   const now = new Date().toISOString();
   settings.lastSent = now; settings.lastSentVict = now; state.range = 'ultimo';
   settingsChanged();
+  marcarNotasEnviadas();
+}
+function marcarNotasEnviadas() {
+  const now = new Date().toISOString(); let n = 0;
+  notas.forEach(x => { if (!x.borrado && x.estado === 'pendiente') { x.estado = 'enviada'; x.enviada = now; x.actualizado = now; n++; } });
+  if (n) persistN();
 }
 // Logo del informe: se carga al abrir «Enviar» para que el PDF se arme al instante al tocar el botón.
 let logoBytes = null, logoPromise = null;
@@ -2014,6 +2119,7 @@ function informeData() {
   const range = state.range;
   return {
     nombre: (settings.nombre || '').trim(), consejero: (settings.consejeroNombre || '').trim(),
+    notas: notasParaSesion().map(n => ({ texto: n.texto, fecha: n.creado, origen: n.origen || '' })),
     periodo: informePeriodo(range), generado: new Date(), cats: VCATS, devo: devoPeriodo(range),
     registros: entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(e => ({
       fecha: e.fecha, situacion: (e.situacion || '').trim(), pensamiento: unquote(e.pensamiento), citas: (e.citas || '').trim(),
@@ -2041,7 +2147,7 @@ async function doInforme() {
   downloadFile(file); if (state.range !== 'fechas') { markSent(); render(); } toast('Informe descargado. Envíaselo a tu consejero desde Archivos.');
 }
 
-function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
+function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, notas: notas, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
 function markBackup() { settings.lastBackup = new Date().toISOString(); saveSettings(); }
 async function doBackup() {
   const json = backupJSON();
@@ -2075,7 +2181,7 @@ async function borrarTodo() {
   const verd = (settings.devoVerdades || []).length;
   const body = '<p>Se borrará de este teléfono' + (cloud.user ? ' y de tu cuenta (en todos tus teléfonos)' : '') + ':</p><ul class="lines">' +
     '<li><span>Registros</span><b>' + entries.length + '</b></li><li><span>Victorias</span><b>' + victorias.length + '</b></li>' +
-    '<li><span>Devocionales marcados</span><b>' + devoHechosList().length + '</b></li>' + (verd ? '<li><span>Verdades guardadas del devocional</span><b>' + verd + '</b></li>' : '') + '</ul>' +
+    '<li><span>Devocionales marcados</span><b>' + devoHechosList().length + '</b></li>' + (notasVivas().length ? '<li><span>Notas para la sesión</span><b>' + notasVivas().length + '</b></li>' : '') + (verd ? '<li><span>Verdades guardadas del devocional</span><b>' + verd + '</b></li>' : '') + '</ul>' +
     '<p class="err">Esto no se puede deshacer.</p><p class="muted">Si quieres conservar algo, guarda antes una copia de seguridad.</p>';
   const k = await modal('¿Borrar todo y comenzar de cero?', body, [{ key: 'del', label: 'Sí, borrar todo', cls: 'btn-danger' }, { key: 'no', label: 'Cancelar' }]);
   if (k !== 'del') return;
@@ -2083,6 +2189,7 @@ async function borrarTodo() {
   const ids = entries.map(e => e.id); entries = []; persist(); ids.forEach(markDeleted);
   const vids = victorias.map(v => v.id); victorias = []; persistV(); vids.forEach(markVDeleted);
   Object.keys(devosH).forEach(f => { if (devosH[f] && devosH[f].hecho) devosH[f] = { hecho: false, t: now }; }); save(K_DEVOH, devosH);
+  notas.forEach(n => { if (!n.borrado) Object.assign(n, { borrado: true, texto: '', actualizado: now }); }); persistN();
   settings.devoVerdades = []; saveDraft(null); settingsChanged();
   render(); toast('Listo: comenzaste de cero' + (cloud.user ? ', también en tu cuenta.' : '.'));
 }
@@ -2104,6 +2211,7 @@ function restoreFrom(text) {
   if (Array.isArray(data.victorias)) data.victorias.forEach(x => { if (!x || !x.texto) return; const y = sanitizeV(x); const cur = victorias.find(v => v.id === y.id); if (!cur) { y.actualizado = new Date().toISOString(); const tb = load(K_VTOMBS, {}); delete tb[y.id]; save(K_VTOMBS, tb); victorias.push(y); vAdded++; markVDirty(y.id); } else if (y.actualizado > (cur.actualizado || '')) { Object.assign(cur, y); markVDirty(y.id); } });
   persistV();
   let dv = 0; const ahora = new Date().toISOString();
+  if (Array.isArray(data.notas)) { data.notas.forEach(x => { if (x && x.id && !x.borrado && !notas.some(n => n.id === x.id && !n.borrado)) { notas = notas.filter(n => n.id !== x.id); notas.push(Object.assign({}, x, { actualizado: ahora })); } }); persistN(); }
   if (data.devosHechos && typeof data.devosHechos === 'object') { Object.keys(data.devosHechos).forEach(k => { const x = data.devosHechos[k]; if (x && x.hecho && !(devosH[k] && devosH[k].hecho)) { devosH[k] = { hecho: true, t: ahora }; dv++; } }); save(K_DEVOH, devosH); scheduleSync(); }
   if (Array.isArray(a.devoVerdades)) { const have = new Set((settings.devoVerdades || []).map(v => v.key)); settings.devoVerdades = (settings.devoVerdades || []).concat(a.devoVerdades.filter(v => v && v.key && !have.has(v.key))); }
   persist(); saveSettings(); render();
@@ -2185,6 +2293,10 @@ document.addEventListener('click', async ev => {
     case 'devo-hecho': toggleDevoHecho(); break;
     case 'vict-new': victForm(null); break;
     case 'vict-edit': victForm(b.dataset.id); break;
+    case 'nota-add': notaAgregar(); break;
+    case 'nota': notaAcciones(b.dataset.id); break;
+    case 'devo-nota': { const d = DEVOS[state.devo]; notaDesde('Desde el devocional «' + (d ? d.titulo : '') + '»', 'devo'); break; }
+    case 'reg-nota': { const e = byId(b.dataset.id); const f = e ? new Date(e.fecha) : null; notaDesde('Desde un registro' + (f && !isNaN(f) ? ' del ' + fShort.format(f) : ''), 'registro'); break; }
     case 'ved-next': vedGo(state.vedit.step + 1); break;
     case 'ved-prev': vedGo(state.vedit.step - 1); break;
     case 'ved-go': vedGo(+b.dataset.step); break;
@@ -2282,6 +2394,7 @@ document.addEventListener('input', ev => {
     settingsChanged();
     return;
   }
+  if (t.id === 'nota-txt') { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 200) + 'px'; return; }
   if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; if (state.vedit) { state.vedit.dirty = true; const e = $('#ed-err'); if (e) e.textContent = ''; } return; }
   if (t.id === 'q') { state.q = t.value; const g = $('#groups'); if (g) g.innerHTML = groupsHTML(); }
 });
@@ -2493,6 +2606,11 @@ async function syncNow(full) {
       }
       if (rp.devosHechos) Object.keys(rp.devosHechos).forEach(k => { const x = rp.devosHechos[k]; if (x && (!devosH[k] || (x.t || '') > (devosH[k].t || ''))) { devosH[k] = x; cambiosLocales = true; } });
       save(K_DEVOH, devosH);
+      if (rp.notas && typeof rp.notas === 'object') {
+        Object.keys(rp.notas).forEach(id => { const x = rp.notas[id]; if (!x || !x.id) return; const i = notas.findIndex(n => n.id === id);
+          if (i < 0) { notas.push(x); cambiosLocales = true; } else if ((x.actualizado || '') > (notas[i].actualizado || '')) { notas[i] = x; cambiosLocales = true; } });
+        save(K_NOTAS, notas);
+      }
       if (cambiosLocales) persist();
     }
     const ids = [...pend];
@@ -2500,7 +2618,7 @@ async function syncNow(full) {
     const vtombs = load(K_VTOMBS, {}); const vids = load(K_VPEND, []);
     const vitems = vids.map(id => { const v = victorias.find(x => x.id === id); if (v) return Object.assign(sanitizeV(v), { borrado: false }); if (vtombs[id]) return { id: id, borrado: true, actualizado: vtombs[id] }; return null; }).filter(Boolean);
     const ultimo = entries.reduce((m, e) => (e.creado || '') > m ? e.creado : m, '');
-    const perfil = { borrador: { datos: load(K_DRAFT, null), actualizado: load(K_DRAFT_TS, '') || '' }, devosHechos: devosH, ultimoRegistro: ultimo || null };
+    const perfil = { borrador: { datos: load(K_DRAFT, null), actualizado: load(K_DRAFT_TS, '') || '' }, devosHechos: devosH, ultimoRegistro: ultimo || null, notas: Object.fromEntries(notas.map(n => [n.id, n])) };
     await api.push(uid, items, ajustesParaNube(), { victorias: vitems, perfil: perfil });
     save(K_VPEND, load(K_VPEND, []).filter(id => !vids.includes(id)));
     const vt2 = load(K_VTOMBS, {}); vids.forEach(id => { if (vt2[id] === vtombs[id]) delete vt2[id]; }); save(K_VTOMBS, vt2);
