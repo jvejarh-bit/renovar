@@ -1388,7 +1388,7 @@ function viewEnviar() {
   const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
   const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
   const nn = notasParaSesion().length;
-  let h = '<header class="top"><h1>Sesión</h1></header>' + notasHTML() + '<h2 class="sec-h">Informe</h2>';
+  let h = '<header class="top"><h1>Sesión</h1></header>' + notasHTML() + '<section><h2 class="sec-h">Informe</h2>';
   const opciones = [['ultimo', 'Desde el último envío', last ? 'Lo nuevo desde el ' + fShort.format(new Date(last)) : 'Aún no has enviado ningún informe'],
     ['todo', 'Todo', 'Todos tus registros y victorias'], ['fechas', 'Entre fechas', 'Para volver a enviar un período']];
   h += '<fieldset class="seg-v"><legend class="sr-only">Qué enviar</legend>' + opciones.map(([v, l, d]) => {
@@ -1399,7 +1399,7 @@ function viewEnviar() {
   if (range === 'fechas') { fechasRango(); const hoy = dayKey(new Date()); const h0 = h; h = '';
     h += '<div class="fechas"><label class="fld"><span>Desde</span><input type="date" id="f-desde" value="' + state.fDesde + '" max="' + state.fHasta + '"></label><label class="fld"><span>Hasta</span><input type="date" id="f-hasta" value="' + state.fHasta + '" min="' + state.fDesde + '" max="' + hoy + '"></label></div>';
     h += '<p class="muted">No cambia la fecha de tu último envío.</p>'; fechasHTML = '<div class="fechas-in">' + h + '</div>'; h = h0; }
-  h = h.replace('%%FECHAS%%', fechasHTML);
+  h = h.replace('%%FECHAS%%', fechasHTML) + '</section>';
   h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
     (nn ? '<li><span>Notas para la sesión</span><b>' + nn + '</b></li>' : '') +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
@@ -1427,13 +1427,13 @@ function notaFila(n) {
 }
 function notasHTML() {
   const act = notasParaSesion(), hist = notasVivas().filter(n => n.estado === 'conversada').sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
-  let h = '<h2 class="sec-h">Para mi próxima sesión</h2><section class="acc-group notas">' +
+  let h = '<section><h2 class="sec-h">Para mi próxima sesión</h2><div class="acc-group notas">' +
     '<div class="nota-add"><label class="sr-only" for="nota-txt">Nueva nota</label><textarea id="nota-txt" rows="1" placeholder="Escribe una duda o un tema…"></textarea>' +
     '<button type="button" class="btn btn-primary" data-action="nota-add" aria-label="Agregar nota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
   if (!act.length) h += '<p class="nota-vacia muted">Anota aquí las dudas que te surjan durante la semana para no olvidarlas. Irán al comienzo de tu informe.</p>';
   h += act.map(notaFila).join('');
   if (hist.length) h += accHTML({ cls: 'nota-hist', ico: ICO_N.hist, titulo: 'Ya conversadas', resumen: plural(hist.length, 'nota', 'notas'), body: hist.map(notaFila).join(''), full: true });
-  return h + '</section>';
+  return h + '</div></section>';
 }
 function notaAgregar() {
   const t = $('#nota-txt'); const v = t ? t.value.trim() : '';
@@ -1549,7 +1549,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.66</p>';
+  h += '<p class="foot">Metanoia 2.67</p>';
   return h;
 }
 
