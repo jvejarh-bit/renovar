@@ -71,24 +71,24 @@ def mensajes(user, ahora):
     devo = DEVOS.get(local.strftime('%m-%d'))
     if devo and en_hora('devo') and avisos.get('devo') != hoy and quiere('devo'):
         out.append(('devo', {'title': 'Devocional', 'body': devo['titulo'] + ' · Lee ' + devo['lee'],
-                             'url': APP + '#devocional', 'tag': 'devo'}, quiere('devo')))
+                             'url': APP + '#devocional', 'tag': 'devo-' + hoy}, quiere('devo')))
     if devo and en_hora('verdad') and avisos.get('verdad') != hoy and quiere('verdad'):
         out.append(('verdad', {'title': 'Verdad del día', 'body': devo['verdad'] + (' (' + devo['verdadRef'] + ')' if devo.get('verdadRef') else ''),
-                               'url': APP + '#verdades', 'tag': 'verdad'}, quiere('verdad')))
+                               'url': APP + '#verdades', 'tag': 'verdad-' + hoy}, quiere('verdad')))
     if en_hora('inactivo') and avisos.get('inactivo') != hoy and quiere('inactivo'):
         n = dias_desde(fecha(perfil.get('ultimoRegistro')), fecha(avisos.get('inactivo')), desde)
         if n >= DIAS_INACTIVO:
             sin = dias_desde(fecha(perfil.get('ultimoRegistro')), desde)
             out.append(('inactivo', {'title': 'Registro',
                                      'body': 'Hace %d días que no escribes un registro. Cuando aparezca un pensamiento que te quite la paz, anótalo y responde con la verdad de Dios.' % sin,
-                                     'url': APP + '#registros', 'tag': 'inactivo'}, quiere('inactivo')))
+                                     'url': APP + '#registros', 'tag': 'inactivo-' + hoy}, quiere('inactivo')))
     if en_hora('informe') and avisos.get('informe') != hoy and quiere('informe'):
         n = dias_desde(fecha(ajustes.get('lastSent')), fecha(avisos.get('informe')), desde)
         if n >= DIAS_INFORME:
             sin = dias_desde(fecha(ajustes.get('lastSent')), desde)
             out.append(('informe', {'title': 'Tu informe',
                                     'body': 'Han pasado %d días desde tu último informe. Compártelo con tu consejero para que pueda acompañarte.' % sin,
-                                    'url': APP + '#enviar', 'tag': 'informe'}, quiere('informe')))
+                                    'url': APP + '#enviar', 'tag': 'informe-' + hoy}, quiere('informe')))
     return out, hoy, disps
 
 
@@ -161,7 +161,7 @@ def main():
             disps = {k: v for k, v in (user.get('dispositivos') or {}).items() if isinstance(v, dict) and v.get('activo') and v.get('sub')}
         print('Dispositivos con recordatorios activos:', len(disps))
         for k, d in disps.items():
-            print(k, (d.get('sub') or {}).get('endpoint', '')[:40], enviar(d['sub'], {'title': 'Metanoia', 'body': 'Prueba: los recordatorios funcionan. ✓', 'url': APP, 'tag': 'prueba'}))
+            print(k, (d.get('sub') or {}).get('endpoint', '')[:40], enviar(d['sub'], {'title': 'Metanoia', 'body': 'Prueba: los recordatorios funcionan. ✓', 'url': APP, 'tag': 'prueba-' + dt.datetime.now().strftime('%Y%m%d%H%M%S')}))
         return 0
     usuarios = ((d.id, d.to_dict() or {}) for d in db.collection('usuarios').stream())
     n = correr(usuarios, enviar, guardar)
