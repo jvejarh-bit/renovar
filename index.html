@@ -1640,7 +1640,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.89</p>';
+  h += '<p class="foot">Metanoia 2.90</p>';
   return h;
 }
 
@@ -3056,9 +3056,17 @@ document.addEventListener('scroll', ev => {
       if (teclado) { el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; el.style.bottom = 'auto'; }
       else { el.style.top = ''; el.style.height = ''; el.style.bottom = ''; }
     });
+    // Título fijo de las pestañas: con el teclado, iOS corre la vista hacia abajo; el título baja lo mismo para seguir arriba.
+    const hd = document.querySelector('#main .top');
+    if (hd) {
+      const off = !document.body.classList.contains('editing') && !document.body.classList.contains('reading') ? Math.max(0, vv.offsetTop) : 0;
+      hd.style.transform = off > 0.5 ? 'translateY(' + off + 'px)' : '';
+    }
   };
   vv.addEventListener('resize', ajustar); vv.addEventListener('scroll', ajustar);
+  window.addEventListener('scroll', ajustar, { passive: true });
   document.addEventListener('focusout', () => setTimeout(ajustar, 50));
+  document.addEventListener('focusin', () => setTimeout(ajustar, 400));
 })();
 
 /* ---------- inicio ---------- */
