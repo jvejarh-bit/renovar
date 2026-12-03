@@ -1484,7 +1484,8 @@ function viewEnviar() {
   const algo = nr + nv + dh + nn > 0;
   h += '<div class="stack">';
   h += '<button class="btn btn-primary" data-action="informe"' + (algo ? '' : ' disabled') + '>' + (canShareFiles() ? ICON.share + '<span>Compartir mi informe</span>' : ICON.download + '<span>Descargar informe PDF</span>') + '</button>';
-  h += '<p class="muted">' + (algo ? '' : range === 'fechas' ? 'No hay registros, victorias ni devocionales en esas fechas. ' : 'No hay nada nuevo para enviar en este período. ') + (last ? 'Último envío: ' + whenLabel(last) + '.' : 'Todavía no has enviado un informe.') + '</p></div>';
+  if (!algo) h += '<p class="muted">' + (range === 'fechas' ? 'No hay nada para enviar en esas fechas.' : 'No hay nada para enviar en este período.') + '</p>';
+  h += '</div>';
   return h;
 }
 
@@ -1622,7 +1623,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.86</p>';
+  h += '<p class="foot">Metanoia 2.87</p>';
   return h;
 }
 
