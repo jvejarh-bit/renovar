@@ -1279,11 +1279,11 @@ function devoResumenHTML() {
     const label = cap(fDay.format(d)) + ': ' + (hecho ? 'devocional realizado' : k === hoyK ? 'devocional de hoy, pendiente' : 'sin realizar');
     cells.push('<li class="' + (hecho ? 'on ' : '') + (k === hoyK ? 'today' : '') + '"><button type="button" class="wbtn"' + (hay ? ' data-action="devo-dia" data-k="' + mk + '"' : ' disabled') + ' aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (hecho ? '<svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.8 3.8 7.2-7.6"/></svg>' : '') + '</span></button></li>');
   }
-  const r = racha(), hoyHecho = !!(devosH[hoyK] && devosH[hoyK].hecho), total = devoHechosList().length;
+  const r = racha(), hoyHecho = !!(devosH[hoyK] && devosH[hoyK].hecho);
   const msg = r >= 2 ? 'Llevas ' + r + ' días seguidos. ¡Sigue así!' : hoyHecho ? '¡Bien! Hoy ya hiciste tu devocional.' : hechos === 0 ? 'Hoy es un buen día para empezar.' : 'Toca un día vacío para ponerte al día.';
-  return '<section class="week devo-week" aria-label="Devocionales de los últimos 7 días"><h2>Devocionales realizados</h2>' +
+  return '<section class="week devo-week" aria-label="Devocionales de los últimos 7 días">' +
     '<p class="week-sum">Últimos 7 días: <strong>' + hechos + ' de 7</strong> devocionales</p><ol class="week-days">' + cells.join('') + '</ol>' +
-    '<p class="week-msg">' + esc(msg) + '</p>' + (total ? '<p class="week-tot">' + plural(total, 'devocional realizado', 'devocionales realizados') + ' en total</p>' : '') + '</section>';
+    '<p class="week-msg">' + esc(msg) + '</p></section>';
 }
 function viewVictorias() {
   let h = '<header class="top"><h1>Victorias</h1></header>';
@@ -1571,7 +1571,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.75</p>';
+  h += '<p class="foot">Metanoia 2.76</p>';
   return h;
 }
 
