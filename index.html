@@ -296,6 +296,8 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-ora{font-style:italic}
 .nota-cita{margin:0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-style:italic}
 .completar{width:100%}
+.note.note-recup{background:color-mix(in srgb,var(--danger) 12%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--danger) 25%,transparent)}
+.note.note-recup .link{color:var(--danger);font-weight:700}
 .notas .nota-add{display:flex;gap:8px;padding:12px;align-items:flex-end}
 .notas .nota-add textarea{flex:1;min-height:46px;resize:none;font-size:16px;padding:11px 12px}
 .notas .nota-add .btn{width:48px;min-height:46px;padding:0;flex:none}
@@ -460,16 +462,16 @@ body.install-on #toast{bottom:calc(64px + var(--install-h,0px) + var(--sb))}
 /* ---------- datos fijos de la guía ---------- */
 const STEPS = [
   { n: 1, key: 'situacion', short: 'Detonante', title: 'Desencadenante',
-    help: '¿Qué pasó justo antes? Dónde estabas, con quién y qué ocurrió. La situación no decide tu respuesta: solo saca a la luz lo que hay en el corazón.',
+    help: '¿Qué pasó justo antes? Dónde estabas, con quién y qué ocurrió.',
     ph: 'Ej.: Mi jefa revisó mi informe y no dijo nada.' },
   { n: 2, key: 'pensamiento', short: 'Me dije', title: '¿Qué me dije?',
-    help: 'Escribe lo que te dijiste por dentro, tal como lo pensaste, sin suavizarlo. Si puedes, agrega qué querías o qué temías en ese momento.',
+    help: 'Escribe lo que te dijiste por dentro, tal como lo pensaste, sin suavizarlo. Si lo sabes, agrega qué querías o qué temías en ese momento.',
     ph: 'Ej.: «No valgo», «me van a abandonar».' },
   { n: 3, key: 'palabra', short: 'Dice Dios', title: '¿Qué dice Dios?',
-    help: 'Busca en la Biblia lo que Dios dice sobre eso. Anota uno o más pasajes y escribe lo que enseñan, con tus palabras o copiándolo de tu Biblia.',
+    help: 'Busca en la Biblia lo que Dios dice sobre eso. Agrega uno o más pasajes y escribe con tus palabras lo que enseñan.',
     ph: 'Ej.: En Cristo no hay condenación para mí; soy una nueva criatura.' },
   { n: 4, key: 'verdad', short: 'Respuesta', title: 'Mi nueva respuesta en fe',
-    help: 'Cambia la mentira por la verdad y decide qué harás, confiando en Dios aunque todavía no lo sientas. Escríbela en primera persona y repítela cada vez que el pensamiento vuelva.',
+    help: 'Cambia la mentira por la verdad, y responde confiando en Dios.',
     ph: 'Ej.: Mi valor no depende de lo que opine mi jefa. En Cristo soy aceptado, y voy a preguntarle con calma qué mejorar.' }
 ];
 
@@ -1551,7 +1553,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.70</p>';
+  h += '<p class="foot">Metanoia 2.71</p>';
   return h;
 }
 
@@ -1638,7 +1640,7 @@ function renderEditor() {
   $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><p class="ed-title">Registro</p><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header>' +
     '<ol class="steps" aria-label="Pasos">' + STEPS.map(x => '<li><button type="button" data-action="ed-go" data-step="' + x.n + '" class="' + (x.n === ed.step ? 'cur ' : '') + (stepFilled(d, x) ? 'done' : '') + '"' + (x.n === ed.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
     '<div class="ed">' +
-    (ed.restored && ed.step === 1 ? '<p class="note">Recuperamos el borrador que dejaste a medias. <button class="link" data-action="ed-reset">Empezar de cero</button></p>' : '') +
+    (ed.restored && ed.step === 1 ? '<p class="note note-recup">Recuperamos el registro que dejaste a medias. <button class="link" data-action="ed-reset">Empezar de cero</button></p>' : '') +
     '<section class="ed-step"><p class="ed-n" aria-hidden="true">' + s.n + '</p><h2 id="ed-h" tabindex="-1">' + s.title + '</h2><p class="help">' + s.help + '</p>' + stepFields(s, d) + '<p class="err" id="ed-err" role="alert"></p></section>' +
     '<div class="ed-nav">' + (ed.step > 1 ? '<button class="btn btn-ghost" data-action="ed-prev">Atrás</button>' : '<span></span>') +
     (ed.step < 4 ? '<button class="btn btn-primary" data-action="ed-next">Siguiente</button>' : '<button class="btn btn-primary" data-action="ed-save">Guardar registro</button>') + '</div>' +
