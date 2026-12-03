@@ -216,6 +216,10 @@ body.escribiendo .app{padding-bottom:60vh}
 .seg-v .opt-v:has(input:disabled){opacity:.5;cursor:default}
 .seg-v .fechas-in{display:grid;gap:8px;padding:12px 14px 14px;background:var(--accent-soft)}
 .seg-v .fechas-in p{margin:0;font-size:13.5px}
+.seg-v .informe-sum{border-top:1px solid var(--line);padding:4px 14px 12px}
+.seg-v .informe-sum .lines li{padding:9px 0;font-size:16px}
+.seg-v .informe-sum .lines li:first-child{border-top:0}
+.seg-v .informe-sum > p{margin:6px 0 0;font-size:13.5px}
 .send-sum{font-size:16px}
 .send-sum strong{font-variant-numeric:tabular-nums}
 .parts-note{margin:0;font-size:15px;line-height:1.5;color:var(--ink);background:var(--accent-soft);border-radius:var(--r);padding:12px 14px}
@@ -1469,12 +1473,13 @@ function viewEnviar() {
     h += '<div class="fechas"><label class="fld"><span>Desde</span><input type="date" id="f-desde" value="' + state.fDesde + '" max="' + state.fHasta + '"></label><label class="fld"><span>Hasta</span><input type="date" id="f-hasta" value="' + state.fHasta + '" min="' + state.fDesde + '" max="' + hoy + '"></label></div>';
     h += '<p class="muted">No cambia la fecha de tu último envío.</p>'; fechasHTML = '<div class="fechas-in">' + h + '</div>'; h = h0; }
   h = h.replace('%%FECHAS%%', fechasHTML) + '</section>';
-  h += '<section class="panel informe-sum"><h2>Informe en PDF</h2><ul class="lines">' +
+  const resumenInf = '<div class="informe-sum"><ul class="lines">' +
     (nn ? '<li><span>Notas para la sesión</span><b>' + nn + '</b></li>' : '') +
     '<li><span>Registros</span><b>' + nr + '</b></li>' +
     '<li><span>Victorias</span><b>' + nv + '</b></li>' +
     (dh === 0 && nr + nv === 0 ? '<li><span class="muted">Aún no has marcado devocionales</span></li></ul>' : '<li><span>Días con devocional</span><b>' + dh + ' de ' + dp + '</b></li></ul>') +
-    '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^[DE]/, c => c.toLowerCase())) + '</p></section>';
+    '<p class="muted">Período: ' + esc(informePeriodo(range).replace(/^[DE]/, c => c.toLowerCase())) + '</p></div>';
+  h = h.replace('</fieldset></section>', resumenInf + '</fieldset></section>');
   if (!settings.nombre) h += '<label class="fld" for="s-nombre-env"><span>Tu nombre (aparece en el informe)</span><input id="s-nombre-env" type="text" data-setting="nombre" autocomplete="name" value="' + esc(settings.nombre) + '"></label>';
   const algo = nr + nv + dh + nn > 0;
   h += '<div class="stack">';
@@ -1618,7 +1623,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.84</p>';
+  h += '<p class="foot">Metanoia 2.85</p>';
   return h;
 }
 
