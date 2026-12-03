@@ -831,6 +831,7 @@ const LIBROS = (function () {
 const ICON = {
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   cerebro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  sesion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3H12"/></svg>',
   bandera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
@@ -1149,7 +1150,7 @@ function viewDetalle() {
     '</article>' +
     '<section class="again"><button class="btn btn-primary" data-action="again" data-id="' + esc(e.id) + '">' + ICON.repeat + '<span>Volvió este pensamiento</span></button>' +
     '<p class="again-note">' + (n ? 'Volvió ' + plural(n, 'vez', 'veces') + '. La última, ' + whenLabel(last) + '.' : 'Cuando vuelva, toca el botón y repite la verdad. Los caminos nuevos se fortalecen con la repetición.') + '</p></section>' +
-    '<button class="btn btn-ghost" data-action="reg-nota" data-id="' + esc(e.id) + '" style="width:100%">Llevar a la sesión</button>' +
+    '<button class="btn btn-ghost" data-action="reg-nota" data-id="' + esc(e.id) + '" style="width:100%">' + ICON.sesion + '<span>Anotar una duda para la sesión</span></button>' +
     '<div class="detail-actions"><button class="btn btn-ghost" data-action="edit" data-id="' + esc(e.id) + '">Editar</button><button class="btn btn-ghost danger" data-action="delete" data-id="' + esc(e.id) + '">Eliminar</button></div>';
 }
 
@@ -1245,7 +1246,7 @@ function renderDevo() {
     '</section>';
   const hecho = devoHecho(key);
   h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? ICO_CHECK + '<span>Devocional realizado</span>' : '<span>Marcar como realizado</span>' + ICO_CHECK) + '</button>';
-  h += '<button type="button" class="btn btn-ghost" data-action="devo-nota">Anotar una duda para la sesión</button>';
+  h += '<button type="button" class="btn btn-ghost" data-action="devo-nota">' + ICON.sesion + '<span>Anotar una duda para la sesión</span></button>';
   h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
   h += '</article></div>';
   $('#devo').innerHTML = h;
@@ -1617,7 +1618,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.82</p>';
+  h += '<p class="foot">Metanoia 2.83</p>';
   return h;
 }
 
