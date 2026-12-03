@@ -277,7 +277,7 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-card .devo-title{font:700 20px/1.25 var(--font-ui)}
 .devo-card .devo-ref{color:var(--muted);font-size:15px}
 .devo-card .devo-spoiler{font-size:16px;line-height:1.5;color:var(--ink)}
-.devo-card .devo-go{color:var(--accent);font-weight:600;font-size:15px;margin-top:2px}
+.devo-card .devo-go{color:var(--accent);font-weight:600;font-size:16.5px;margin-top:2px}
 .devo{display:grid;gap:16px}
 .devo-h{font:700 26px/1.2 var(--font-ui);margin:0;letter-spacing:-.01em}
 .devo p{margin:0}
@@ -294,6 +294,8 @@ body.reading #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .devo-sec{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:14px}
 .devo-sec p:last-child{font-size:17px;line-height:1.55}
 .devo-ora{font-style:italic}
+.nota-cita{margin:0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-style:italic}
+.completar{width:100%}
 .notas .nota-add{display:flex;gap:8px;padding:12px;align-items:flex-end}
 .notas .nota-add textarea{flex:1;min-height:46px;resize:none;font-size:16px;padding:11px 12px}
 .notas .nota-add .btn{width:48px;min-height:46px;padding:0;flex:none}
@@ -1079,6 +1081,7 @@ function viewDetalle() {
   const palabra = (e.citas ? '<div class="refs">' + refLinks(e.citas) + '</div>' : '') + (e.palabra ? '<p>' + nl(e.palabra) + '</p>' : '');
   return '<header class="top"><button class="back" data-action="back">' + ICON.back + '<span>' + (state.tab === 'verdades' ? 'Verdades' : 'Registros') + '</span></button>' +
     '<p class="eyebrow">' + esc(dayLabel(e.fecha)) + ' · ' + timeLabel(e.fecha) + '</p></header>' +
+    (pasosFaltantes(e).length ? '<button class="btn btn-primary completar" data-action="completar" data-id="' + esc(e.id) + '">Completar este registro</button>' : '') +
     '<article class="cols" aria-label="Registro">' +
     col(1, 'Desencadenante', e.situacion ? '<p>' + nl(e.situacion) + '</p>' : none()) +
     col(2, '¿Qué me dije?', '<p class="old">' + nl(quote(e.pensamiento)) + '</p>') +
@@ -1183,7 +1186,6 @@ function renderDevo() {
     '</section>';
   const hecho = devoHecho(key);
   h += '<button type="button" class="btn ' + (hecho ? 'btn-ghost devo-saved' : 'btn-primary') + '" data-action="devo-hecho">' + (hecho ? ICO_CHECK + '<span>Devocional realizado</span>' : '<span>Marcar como realizado</span>' + ICO_CHECK) + '</button>';
-  h += '<button type="button" class="btn btn-ghost" data-action="devo-registro">Hacer un registro con esto</button>';
   h += '<button type="button" class="btn btn-ghost" data-action="devo-nota">Anotar una duda para la sesión</button>';
   h += '<div class="devo-nav"><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i - 1] || '') + '"' + (i > 0 ? '' : ' disabled') + '>← Día anterior</button><button type="button" class="btn btn-ghost" data-action="devo-go" data-key="' + (keys[i + 1] || '') + '"' + (i < keys.length - 1 ? '' : ' disabled') + '>Día siguiente →</button></div>';
   h += '</article></div>';
@@ -1549,7 +1551,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.69</p>';
+  h += '<p class="foot">Metanoia 2.70</p>';
   return h;
 }
 
@@ -1653,13 +1655,55 @@ function goStep(n) {
   const h = $('#ed-h'); if (h) h.focus({ preventScroll: true });
 }
 
+// Antes de guardar: avisa si faltan pasos y si se parece a un registro reciente.
+function pasosFaltantes(d) {
+  const f = [];
+  if (!(d.citas || '').trim() && !(d.palabra || '').trim()) f.push(3);
+  if (!(d.verdad || '').trim()) f.push(4);
+  return f;
+}
+function palabrasDe(t) { return new Set(norm(t || '').replace(/[^a-z0-9ñ ]+/g, ' ').split(/\s+/).filter(w => w.length > 3)); }
+function parecido(a, b) {
+  const A = palabrasDe(a), B = palabrasDe(b); if (A.size < 3 || B.size < 3) return false;
+  let c = 0; A.forEach(w => { if (B.has(w)) c++; });
+  return c / Math.min(A.size, B.size) >= 0.7;
+}
+function registroParecido(d) {
+  const ahora = Date.now();
+  return entries.filter(e => ahora - new Date(e.creado || e.fecha).getTime() < 36 * 3600e3)
+    .sort((a, b) => String(b.creado).localeCompare(String(a.creado)))
+    .find(e => parecido(e.situacion, d.situacion) || parecido(e.pensamiento, d.pensamiento));
+}
+async function guardarRegistro() {
+  const ed = state.editor, d = ed.data;
+  if (!(d.pensamiento || '').trim()) return saveEntry();
+  const falta = pasosFaltantes(d);
+  if (falta.length) {
+    const nom = { 3: 'el paso 3 (¿Qué dice Dios?)', 4: 'el paso 4 (Mi nueva respuesta en fe)' };
+    const k = await modal('Falta completar ' + (falta.length > 1 ? 'dos pasos' : 'un paso'),
+      '<p class="muted">Todavía no escribes ' + falta.map(n => nom[n]).join(' ni ') + '. Puedes guardarlo así y completarlo después, abriendo el registro y tocando «Completar este registro».</p>',
+      [{ key: 'seguir', label: 'Seguir escribiendo', cls: 'btn-primary' }, { key: 'guardar', label: 'Guardar así' }]);
+    if (k !== 'guardar') { if (k === 'seguir') goStep(falta[0]); return; }
+  }
+  if (!ed.id) {
+    const p = registroParecido(d);
+    if (p) {
+      const k = await modal('¿Es el mismo registro?',
+        '<p class="muted">Se parece a uno que escribiste ' + esc(whenLabel(p.creado || p.fecha)) + ':</p><p class="nota-cita">' + esc(quote(p.pensamiento)) + '</p><p class="muted">Puedes actualizar ese registro con lo que escribiste ahora, en vez de tener dos casi iguales.</p>',
+        [{ key: 'act', label: 'Actualizar el anterior', cls: 'btn-primary' }, { key: 'nuevo', label: 'Guardar como nuevo' }, { key: 'no', label: 'Seguir escribiendo' }]);
+      if (k === 'act') { ed.id = p.id; ed.fusion = true; }
+      else if (k !== 'nuevo') return;
+    }
+  }
+  saveEntry();
+}
 function saveEntry() {
   const ed = state.editor, d = ed.data;
   if (!(d.pensamiento || '').trim()) { goStep(2); setErr('Escribe lo que te dijiste (paso 2) para poder guardar el registro.'); return; }
   const now = new Date().toISOString();
   const clean = { fecha: d.fecha || now, situacion: (d.situacion || '').trim(), pensamiento: (d.pensamiento || '').trim(), citas: (d.citas || '').trim().replace(/;\s*$/, ''), palabra: (d.palabra || '').trim(), verdad: (d.verdad || '').trim() };
   let id = ed.id;
-  if (id) { Object.assign(byId(id), clean, { actualizado: now }); }
+  if (id) { if (ed.fusion) { clean.fecha = byId(id).fecha; saveDraft(null); } Object.assign(byId(id), clean, { actualizado: now }); }
   else { id = uid(); entries.push(Object.assign({ id: id, creado: now, actualizado: now, reps: [] }, clean)); saveDraft(null); }
   persist(); markDirty(id);
   const wasNew = !ed.id;
@@ -1667,7 +1711,7 @@ function saveEntry() {
   state.view = 'detalle'; state.id = id;
   closeEditor();
   window.scrollTo(0, 0);
-  toast(wasNew ? (clean.verdad ? 'Guardado. Repite la verdad cada vez que el pensamiento vuelva.' : 'Guardado. Completa el paso 4 cuando puedas.') : 'Cambios guardados.');
+  toast(ed.fusion ? 'Actualizamos tu registro anterior.' : wasNew ? (clean.verdad ? 'Guardado. Repite la verdad cada vez que el pensamiento vuelva.' : 'Guardado. Completa el paso 4 cuando puedas.') : 'Cambios guardados.');
 }
 
 function addRef(ref) {
@@ -2324,7 +2368,8 @@ document.addEventListener('click', async ev => {
     case 'ed-next': addTypedRefs(); goStep(state.editor.step + 1); break;
     case 'ed-prev': addTypedRefs(); goStep(state.editor.step - 1); break;
     case 'ed-go': addTypedRefs(); goStep(+b.dataset.step); break;
-    case 'ed-save': addTypedRefs(); saveEntry(); break;
+    case 'ed-save': addTypedRefs(); guardarRegistro(); break;
+    case 'completar': { const e = byId(b.dataset.id); if (e) openEdit(e.id, pasosFaltantes(e)[0] || 1); break; }
     case 'ed-reset': state.editor.data = blankDraft(); state.editor.restored = false; saveDraft(null); renderEditor(); break;
     case 'ed-cancel': {
       const ed = state.editor;
