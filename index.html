@@ -102,6 +102,13 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .wn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px dashed var(--line);font:600 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--muted)}
 .week-days li.on .wn{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
 .week-days li.today .wd{color:var(--ink)}
+.devo-week h2{margin:0;font:700 18px/1.3 var(--font-ui)}
+.wbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wbtn:disabled{cursor:default}
+.wn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.devo-week li.today:not(.on) .wn{border:2px solid var(--accent)}
+.week-msg{margin:0;font-size:14px;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 11px;font-weight:500}
+.week-tot{margin:-4px 0 0;font-size:13.5px;color:var(--muted)}
 
 /* búsqueda */
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;color:var(--muted)}
@@ -1260,12 +1267,23 @@ function racha() {
   while (set.has(k(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+// Victorias: los últimos 7 días de devocional, como la semana de Registros. Tocar un día abre ese devocional.
 function devoResumenHTML() {
-  const list = devoHechosList(), now = new Date();
-  const mes = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
-  const h = '<section class="panel"><h2>Devocionales hechos</h2>';
-  if (!list.length) return h + '<p class="muted">Cuando termines de leer el devocional, toca «Marcar como realizado». Aquí verás cuántos llevas.</p></section>';
-  return h + '<div class="devo-stats"><div><b>' + list.filter(x => x.startsWith(mes)).length + '</b><span>este mes</span></div><div><b>' + racha() + '</b><span>días seguidos</span></div><div><b>' + list.length + '</b><span>en total</span></div></div></section>';
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const hoyK = dayKey(new Date()); let hechos = 0;
+  const cells = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(t); d.setDate(t.getDate() - i);
+    const k = dayKey(d), hecho = !!(devosH[k] && devosH[k].hecho), mk = devoKeyOf(d), hay = !DEVOS || !!DEVOS[mk];
+    if (hecho) hechos++;
+    const label = cap(fDay.format(d)) + ': ' + (hecho ? 'devocional realizado' : k === hoyK ? 'devocional de hoy, pendiente' : 'sin realizar');
+    cells.push('<li class="' + (hecho ? 'on ' : '') + (k === hoyK ? 'today' : '') + '"><button type="button" class="wbtn"' + (hay ? ' data-action="devo-dia" data-k="' + mk + '"' : ' disabled') + ' aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (hecho ? '<svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.8 3.8 7.2-7.6"/></svg>' : '') + '</span></button></li>');
+  }
+  const r = racha(), hoyHecho = !!(devosH[hoyK] && devosH[hoyK].hecho), total = devoHechosList().length;
+  const msg = r >= 2 ? 'Llevas ' + r + ' días seguidos. ¡Sigue así!' : hoyHecho ? '¡Bien! Hoy ya hiciste tu devocional.' : hechos === 0 ? 'Hoy es un buen día para empezar.' : 'Toca un día vacío para ponerte al día.';
+  return '<section class="week devo-week" aria-label="Devocionales de los últimos 7 días"><h2>Devocionales realizados</h2>' +
+    '<p class="week-sum">Últimos 7 días: <strong>' + hechos + ' de 7</strong> devocionales</p><ol class="week-days">' + cells.join('') + '</ol>' +
+    '<p class="week-msg">' + esc(msg) + '</p>' + (total ? '<p class="week-tot">' + plural(total, 'devocional realizado', 'devocionales realizados') + ' en total</p>' : '') + '</section>';
 }
 function viewVictorias() {
   let h = '<header class="top"><h1>Victorias</h1></header>';
@@ -1553,7 +1571,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.74</p>';
+  h += '<p class="foot">Metanoia 2.75</p>';
   return h;
 }
 
@@ -2340,6 +2358,7 @@ document.addEventListener('click', async ev => {
     case 'vict-new': victForm(null); break;
     case 'vict-edit': victForm(b.dataset.id); break;
     case 'nota-add': notaAgregar(); break;
+    case 'devo-dia': loadDevos().then(() => showDevo(b.dataset.k)); break;
     case 'nota': notaAcciones(b.dataset.id); break;
     case 'devo-nota': { const d = DEVOS[state.devo]; notaDesde('Desde el devocional «' + (d ? d.titulo : '') + '»', 'devo'); break; }
     case 'reg-nota': { const e = byId(b.dataset.id); const f = e ? new Date(e.fecha) : null; notaDesde('Desde un registro' + (f && !isNaN(f) ? ' del ' + fShort.format(f) : ''), 'registro'); break; }
