@@ -907,6 +907,13 @@ let notas = (load(K_NOTAS, []) || []).filter(n => n && n.id);
 function persistN() { save(K_NOTAS, notas); scheduleSync(); }
 function notasVivas() { return notas.filter(n => !n.borrado); }
 function notasParaSesion() { return notasVivas().filter(n => n.estado !== 'conversada').sort((a, b) => String(a.creado).localeCompare(String(b.creado))); }
+function porFecha(l) { return l.sort((a, b) => String(a.creado).localeCompare(String(b.creado))); }
+// Notas que van en el informe: «Desde el último envío» solo las aún no enviadas; «Todo» todas; «Entre fechas» las escritas en esas fechas.
+function notasInforme(range) {
+  if (range === 'todo') return porFecha(notasVivas());
+  if (range === 'fechas') { const f = fechasRango(); return porFecha(notasVivas().filter(n => { const d = new Date(n.creado); return d >= f.desde && d <= f.hasta; })); }
+  return porFecha(notasVivas().filter(n => n.estado === 'pendiente'));
+}
 function nuevaNota(texto, origen, tipo) {
   const now = new Date().toISOString();
   notas.push({ id: uid(), texto: texto.trim(), creado: now, actualizado: now, origen: origen || '', tipo: tipo || '', estado: 'pendiente', enviada: null, borrado: false });
@@ -1460,7 +1467,7 @@ function viewEnviar() {
   const range = state.range, last = settings.lastSent;
   const nr = entriesInRange(range).length, nv = victInRange(range).length, dv = devoPeriodo(range);
   const dh = dv.dias.filter(x => x.estado === 'hecho').length, dp = dv.dias.filter(x => x.estado === 'hecho' || x.estado === 'no').length;
-  const nn = notasParaSesion().length;
+  const nn = notasInforme(range).length;
   let h = '<header class="top"><h1>Sesión</h1></header>' + notasHTML() + '<section><h2 class="sec-h">Informe</h2>';
   const opciones = [['ultimo', 'Desde el último envío', last ? 'Lo nuevo desde el ' + fShort.format(new Date(last)) : 'Aún no has enviado ningún informe'],
     ['todo', 'Todo', 'Todos tus registros y victorias'], ['fechas', 'Entre fechas', 'Para volver a enviar un período']];
@@ -1493,19 +1500,24 @@ const ICO_N = {
   devo: '<svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg>',
   registro: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></svg>',
   nota: '<svg viewBox="0 0 24 24"><path d="M12 20s-.1 0 0 0M9.2 9.3a2.9 2.9 0 1 1 4.1 2.6c-.8.4-1.3 1.1-1.3 2v.6"/><circle cx="12" cy="12" r="9.5"/></svg>',
+  env: '<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/></svg>',
   hist: '<svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/><path d="M12 8v4.5l3 2"/></svg>'
 };
 function notaFila(n) {
   const f = new Date(n.creado), meta = (isNaN(f) ? '' : fShort.format(f)) + (n.origen ? ' · ' + n.origen : '');
   return '<button type="button" class="nota" data-action="nota" data-id="' + esc(n.id) + '"><span class="acc-i" aria-hidden="true">' + (ICO_N[n.tipo] || ICO_N.nota) + '</span>' +
-    '<span class="nota-t"><span>' + esc(n.texto) + '</span><small>' + esc(meta) + (n.estado === 'enviada' ? ' <em class="nota-env">Enviada</em>' : '') + '</small></span></button>';
+    '<span class="nota-t"><span>' + esc(n.texto) + '</span><small>' + esc(meta) + '' + '</small></span></button>';
 }
 function notasHTML() {
-  const act = notasParaSesion(), hist = notasVivas().filter(n => n.estado === 'conversada').sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
+  const recientes = l => l.sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado)));
+  const act = porFecha(notasVivas().filter(n => n.estado === 'pendiente'));
+  const env = recientes(notasVivas().filter(n => n.estado === 'enviada'));
+  const hist = recientes(notasVivas().filter(n => n.estado === 'conversada'));
   let h = '<section><h2 class="sec-h">Para mi próxima sesión</h2><div class="acc-group notas">' +
     '<div class="nota-add"><label class="sr-only" for="nota-txt">Nueva nota</label><textarea id="nota-txt" rows="1" placeholder="Escribe una duda o un tema…"></textarea>' +
     '<button type="button" class="btn btn-primary" data-action="nota-add" aria-label="Agregar nota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
   h += act.map(notaFila).join('');
+  if (env.length) h += accHTML({ cls: 'nota-hist', ico: ICO_N.env, titulo: 'Enviadas a tu consejero', resumen: plural(env.length, 'nota', 'notas') + ' · toca una al conversarla', body: env.map(notaFila).join(''), full: true });
   if (hist.length) h += accHTML({ cls: 'nota-hist', ico: ICO_N.hist, titulo: 'Ya conversadas', resumen: plural(hist.length, 'nota', 'notas'), body: hist.map(notaFila).join(''), full: true });
   return h + '</div></section>';
 }
@@ -1520,6 +1532,8 @@ async function notaAcciones(id) {
   const body = '<label class="sr-only" for="m-nota">Nota</label><textarea id="m-nota" rows="4">' + esc(n.texto) + '</textarea>';
   const acts = n.estado === 'conversada'
     ? [{ key: 'save', label: 'Guardar cambios', cls: 'btn-primary' }, { key: 'reabrir', label: 'Volver a «Para mi próxima sesión»' }, { key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }, { key: 'no', label: 'Cancelar' }]
+    : n.estado === 'enviada'
+    ? [{ key: 'conv', label: 'Ya la conversamos', cls: 'btn-primary' }, { key: 'save', label: 'Guardar cambios' }, { key: 'reenviar', label: 'Incluir en el próximo informe' }, { key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }, { key: 'no', label: 'Cancelar' }]
     : [{ key: 'save', label: 'Guardar cambios', cls: 'btn-primary' }, { key: 'conv', label: 'Ya la conversamos' }, { key: 'del', label: 'Eliminar', cls: 'btn-ghost danger' }, { key: 'no', label: 'Cancelar' }];
   const p = modal('Nota para la sesión', body, acts);
   const ta = $('#m-nota'); if (ta) ta.addEventListener('input', () => { texto = ta.value; });
@@ -1527,6 +1541,7 @@ async function notaAcciones(id) {
   if (k === 'save' && texto.trim()) cambiarNota(id, { texto: texto.trim() });
   else if (k === 'conv') { cambiarNota(id, { estado: 'conversada' }); toast('Nota marcada como conversada.'); }
   else if (k === 'reabrir') cambiarNota(id, { estado: n.enviada ? 'enviada' : 'pendiente' });
+  else if (k === 'reenviar') { cambiarNota(id, { estado: 'pendiente' }); toast('Irá en tu próximo informe.'); }
   else if (k === 'del') { cambiarNota(id, { borrado: true, texto: '' }); toast('Nota eliminada.'); }
   render();
 }
@@ -1623,7 +1638,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.87</p>';
+  h += '<p class="foot">Metanoia 2.88</p>';
   return h;
 }
 
@@ -2236,7 +2251,7 @@ function informeData() {
   const range = state.range;
   return {
     nombre: (settings.nombre || '').trim(), consejero: (settings.consejeroNombre || '').trim(),
-    notas: notasParaSesion().map(n => ({ texto: n.texto, fecha: n.creado, origen: n.origen || '' })),
+    notas: notasInforme(range).map(n => ({ texto: n.texto, fecha: n.creado, origen: n.origen || '' })),
     periodo: informePeriodo(range), generado: new Date(), cats: VCATS, devo: devoPeriodo(range),
     registros: entriesInRange(range).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(e => ({
       fecha: e.fecha, situacion: (e.situacion || '').trim(), pensamiento: unquote(e.pensamiento), citas: (e.citas || '').trim(),
