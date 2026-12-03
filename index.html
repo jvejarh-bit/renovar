@@ -471,7 +471,7 @@ const STEPS = [
     help: 'Busca en la Biblia lo que Dios dice sobre eso. Agrega uno o más pasajes y escribe con tus palabras lo que enseñan.',
     ph: 'Ej.: En Cristo no hay condenación para mí; soy una nueva criatura.' },
   { n: 4, key: 'verdad', short: 'Respuesta', title: 'Mi nueva respuesta en fe',
-    help: 'Cambia la mentira por la verdad, y responde confiando en Dios.',
+    help: 'Cambia la mentira por la verdad y decide cómo vas a actuar en obediencia, confiando en Dios.',
     ph: 'Ej.: Mi valor no depende de lo que opine mi jefa. En Cristo soy aceptado, y voy a preguntarle con calma qué mejorar.' }
 ];
 
@@ -1553,7 +1553,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.71</p>';
+  h += '<p class="foot">Metanoia 2.72</p>';
   return h;
 }
 
