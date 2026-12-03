@@ -108,7 +108,8 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 @keyframes resalta{0%,40%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
 .row.resalta{animation:resalta 1.8s ease-out}
 body.escribiendo #editor .ed{padding-bottom:60vh}
-body.escribiendo .app{padding-bottom:60vh}
+body.teclado .tabbar{display:none}
+body.teclado .app{padding-bottom:24px}
 .week-pages > .week-days{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .devo-week h2{margin:0;font:700 18px/1.3 var(--font-ui)}
 .wbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1640,7 +1641,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.90</p>';
+  h += '<p class="foot">Metanoia 2.91</p>';
   return h;
 }
 
@@ -3010,6 +3011,11 @@ async function initCloud() {
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
 window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
+
+/* ---------- con el teclado abierto se oculta la barra de pestañas (como en las apps nativas) ---------- */
+const esCampo = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|email|password|tel|url|number|date|datetime-local)$/.test(el.type)));
+document.addEventListener('focusin', ev => { if (esCampo(ev.target)) document.body.classList.add('teclado'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!esCampo(document.activeElement)) document.body.classList.remove('teclado'); }, 120));
 
 /* ---------- al tocar un cuadro para escribir, subirlo hasta arriba ---------- */
 document.addEventListener('focusin', ev => {
