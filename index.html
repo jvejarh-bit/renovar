@@ -104,6 +104,10 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .week-days li.today .wd{color:var(--ink)}
 .week-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .week-pages::-webkit-scrollbar{display:none}
+@keyframes resalta{0%,40%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
+.row.resalta{animation:resalta 1.8s ease-out}
+body.escribiendo #editor .ed{padding-bottom:60vh}
+body.escribiendo .app{padding-bottom:60vh}
 .week-pages > .week-days{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .devo-week h2{margin:0;font:700 18px/1.3 var(--font-ui)}
 .wbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1029,6 +1033,28 @@ function weekPages(n, celda, resumen) {
   }
   return { sum: sum0, html: '<div class="week-pages' + (n > 1 ? ' movil' : '') + '">' + pages + '</div>' };
 }
+// Al tocar un día de la semana: baja hasta los registros de ese día (o los que se repitieron ese día).
+function irADia(k) {
+  let ids = entries.filter(e => dayKey(e.fecha) === k).map(e => e.id);
+  const deReps = !ids.length;
+  if (deReps) ids = entries.filter(e => (e.reps || []).some(x => dayKey(x) === k)).map(e => e.id);
+  if (!ids.length) { toast('No hay registros ese día.'); return; }
+  if (state.q) { state.q = ''; render(); }
+  const mk = f => { const d = new Date(f); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+  const meses = new Set(entries.filter(e => ids.includes(e.id)).map(e => mk(e.fecha)));
+  meses.forEach(m => { if (openMonths) openMonths.add(m); const d = document.querySelector('details.month[data-m="' + m + '"]'); if (d) d.open = true; });
+  const rows = ids.map(id => document.querySelector('.row[data-id="' + id + '"]')).filter(Boolean);
+  if (!rows.length) return;
+  rows.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+  const y = rows[0].getBoundingClientRect().top + window.scrollY - margenArriba();
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  rows.forEach(r => { r.classList.remove('resalta'); void r.offsetWidth; r.classList.add('resalta'); });
+  if (deReps) toast('Ese día volviste a la verdad en ' + plural(ids.length, 'este registro', 'estos registros') + '.');
+}
+function margenArriba() {
+  const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden';
+  document.body.appendChild(pr); const h = pr.offsetHeight; pr.remove(); return h + 14;
+}
 function primeraFechaReg() { return entries.reduce((m, e) => { const f = new Date(e.fecha); return !m || f < m ? f : m; }, null); }
 function weekStrip() {
   const today = dayKey(new Date());
@@ -1036,7 +1062,7 @@ function weekStrip() {
     const k = dayKey(d); let n = 0, r = 0;
     entries.forEach(e => { if (dayKey(e.fecha) === k) n++; (e.reps || []).forEach(x => { if (dayKey(x) === k) r++; }); });
     const label = cap(fDay.format(d)) + ': ' + plural(n, 'registro', 'registros') + ', ' + plural(r, 'vez', 'veces') + ' volviste a la verdad';
-    return { n: n, r: r, html: '<li class="' + (n + r ? 'on ' : '') + (k === today ? 'today' : '') + '" aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (n + r || '') + '</span></li>' };
+    return { n: n, r: r, html: '<li class="' + (n + r ? 'on ' : '') + (k === today ? 'today' : '') + '"><button type="button" class="wbtn" data-action="ir-dia" data-k="' + k + '" aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (n + r || '') + '</span></button></li>' };
   }, ds => { const tn = ds.reduce((a, x) => a + x.n, 0), tr = ds.reduce((a, x) => a + x.r, 0); return '<strong>' + plural(tn, 'registro', 'registros') + '</strong> y <strong>' + plural(tr, 'vez', 'veces') + '</strong> que volviste a la verdad'; });
   return '<section class="week" aria-label="Registros por semana"><p class="week-sum">' + w.sum + '</p>' + w.html + '</section>';
 }
@@ -1061,7 +1087,7 @@ function exampleCard() {
 
 function rowHTML(e) {
   const n = (e.reps || []).length;
-  return '<li><button class="row" data-action="open" data-id="' + esc(e.id) + '">' +
+  return '<li><button class="row" data-action="open" data-id="' + esc(e.id) + '" data-dia="' + dayKey(e.fecha) + '">' +
     '<span class="row-time"><b>' + esc(rowDay(e.fecha)) + '</b>' + timeLabel(e.fecha) + '</span>' +
     '<span class="row-body"><span class="row-old">' + esc(quote(clip(e.pensamiento, 120))) + '</span>' +
     (e.verdad && e.verdad.trim() ? '<span class="row-new">' + esc(clip(e.verdad, 170)) + '</span>' : '<span class="row-new pending">Falta escribir la verdad</span>') +
@@ -1590,7 +1616,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.79</p>';
+  h += '<p class="foot">Metanoia 2.80</p>';
   return h;
 }
 
@@ -2378,6 +2404,7 @@ document.addEventListener('click', async ev => {
     case 'vict-new': victForm(null); break;
     case 'vict-edit': victForm(b.dataset.id); break;
     case 'nota-add': notaAgregar(); break;
+    case 'ir-dia': irADia(b.dataset.k); break;
     case 'devo-dia': loadDevos().then(() => showDevo(b.dataset.k)); break;
     case 'nota': notaAcciones(b.dataset.id); break;
     case 'devo-nota': { const d = DEVOS[state.devo]; notaDesde('Desde el devocional «' + (d ? d.titulo : '') + '»', 'devo'); break; }
@@ -2957,6 +2984,28 @@ async function initCloud() {
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
 window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
+
+/* ---------- al tocar un cuadro para escribir, subirlo hasta arriba ---------- */
+document.addEventListener('focusin', ev => {
+  const t = ev.target;
+  if (!t || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.closest('#editor') && /text|search/.test(t.type)))) return;
+  if (t.closest('#modal') || t.closest('.gate')) return;
+  const subir = () => {
+    if (document.activeElement !== t) return;
+    const ed = t.closest('#editor');
+    if (ed) {
+      const bar = ed.querySelector('.ed-bar'), bh = bar ? bar.offsetHeight : 0;
+      const y = t.getBoundingClientRect().top - ed.getBoundingClientRect().top + ed.scrollTop - bh - 12;
+      ed.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    } else {
+      const y = t.getBoundingClientRect().top + window.scrollY - margenArriba();
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+  };
+  document.body.classList.add('escribiendo');
+  setTimeout(subir, 350);
+});
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) document.body.classList.remove('escribiendo'); }, 100));
 
 /* ---------- semanas deslizables ---------- */
 document.addEventListener('scroll', ev => {
