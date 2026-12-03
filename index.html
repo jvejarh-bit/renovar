@@ -1553,7 +1553,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.73</p>';
+  h += '<p class="foot">Metanoia 2.74</p>';
   return h;
 }
 
@@ -1640,7 +1640,7 @@ function renderEditor() {
   $('#editor').innerHTML = '<div class="ed-bar"><header class="ed-top"><button type="button" class="ed-cancel" data-action="ed-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button><p class="ed-title">Registro</p><p class="ed-count" aria-label="Paso ' + ed.step + ' de 4">Paso ' + ed.step + '/4</p></header>' +
     '<ol class="steps" aria-label="Pasos">' + STEPS.map(x => '<li><button type="button" data-action="ed-go" data-step="' + x.n + '" class="' + (x.n === ed.step ? 'cur ' : '') + (stepFilled(d, x) ? 'done' : '') + '"' + (x.n === ed.step ? ' aria-current="step"' : '') + '><span class="bar"></span><span>' + x.short + '</span></button></li>').join('') + '</ol></div>' +
     '<div class="ed">' +
-    (ed.restored && ed.step === 1 ? '<p class="note note-recup">Continúa el registro que dejaste a medias, o <button class="link" data-action="ed-reset">empieza de cero</button>.</p>' : '') +
+    (ed.restored && ed.step === 1 ? '<p class="note note-recup">Continúa el registro que dejaste a medias, o si quieres <button class="link" data-action="ed-reset">empieza de cero</button>.</p>' : '') +
     '<section class="ed-step"><p class="ed-n" aria-hidden="true">' + s.n + '</p><h2 id="ed-h" tabindex="-1">' + s.title + '</h2><p class="help">' + s.help + '</p>' + stepFields(s, d) + '<p class="err" id="ed-err" role="alert"></p></section>' +
     '<div class="ed-nav">' + (ed.step > 1 ? '<button class="btn btn-ghost" data-action="ed-prev">Atrás</button>' : '<span></span>') +
     (ed.step < 4 ? '<button class="btn btn-primary" data-action="ed-next">Siguiente</button>' : '<button class="btn btn-primary" data-action="ed-save">Guardar registro</button>') + '</div>' +
