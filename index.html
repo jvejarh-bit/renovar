@@ -102,6 +102,9 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .wn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px dashed var(--line);font:600 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--muted)}
 .week-days li.on .wn{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
 .week-days li.today .wd{color:var(--ink)}
+.week-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.week-pages::-webkit-scrollbar{display:none}
+.week-pages > .week-days{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
 .devo-week h2{margin:0;font:700 18px/1.3 var(--font-ui)}
 .wbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wbtn:disabled{cursor:default}
@@ -1005,20 +1008,37 @@ function banners() {
   return h;
 }
 
-function weekStrip() {
+// Semanas deslizables: la última página son los últimos 7 días; hacia la izquierda, las semanas anteriores.
+function semanasAtras(desde) {
   const t = new Date(); t.setHours(0, 0, 0, 0);
-  const days = [];
-  for (let i = 6; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - i); days.push(d); }
+  if (!desde || isNaN(desde)) return 1;
+  return Math.max(1, Math.min(26, Math.floor((t - new Date(desde).setHours(0, 0, 0, 0)) / (7 * 864e5)) + 1));
+}
+function corto(d) { return fShort.format(d).replace('.', ''); }
+function weekPages(n, celda, resumen) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  let pages = '', sum0 = '';
+  for (let p = n - 1; p >= 0; p--) {
+    const dias = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(t); d.setDate(t.getDate() - p * 7 - i); dias.push(d); }
+    const datos = dias.map(celda);
+    const etiqueta = p === 0 ? 'Últimos 7 días' : 'Del ' + (dias[0].getMonth() === dias[6].getMonth() ? dias[0].getDate() : corto(dias[0])) + ' al ' + corto(dias[6]);
+    const sum = etiqueta + ': ' + resumen(datos);
+    if (p === 0) sum0 = sum;
+    pages += '<ol class="week-days" data-sum="' + esc(sum) + '">' + datos.map(x => x.html).join('') + '</ol>';
+  }
+  return { sum: sum0, html: '<div class="week-pages' + (n > 1 ? ' movil' : '') + '">' + pages + '</div>' };
+}
+function primeraFechaReg() { return entries.reduce((m, e) => { const f = new Date(e.fecha); return !m || f < m ? f : m; }, null); }
+function weekStrip() {
   const today = dayKey(new Date());
-  let total = 0, reps = 0;
-  const cells = days.map(d => {
+  const w = weekPages(semanasAtras(primeraFechaReg()), d => {
     const k = dayKey(d); let n = 0, r = 0;
     entries.forEach(e => { if (dayKey(e.fecha) === k) n++; (e.reps || []).forEach(x => { if (dayKey(x) === k) r++; }); });
-    total += n; reps += r;
     const label = cap(fDay.format(d)) + ': ' + plural(n, 'registro', 'registros') + ', ' + plural(r, 'vez', 'veces') + ' volviste a la verdad';
-    return '<li class="' + (n + r ? 'on ' : '') + (k === today ? 'today' : '') + '" aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (n + r || '') + '</span></li>';
-  }).join('');
-  return '<section class="week" aria-label="Últimos 7 días"><p class="week-sum">Últimos 7 días: <strong>' + plural(total, 'registro', 'registros') + '</strong> y <strong>' + plural(reps, 'vez', 'veces') + '</strong> que volviste a la verdad</p><ol class="week-days">' + cells + '</ol></section>';
+    return { n: n, r: r, html: '<li class="' + (n + r ? 'on ' : '') + (k === today ? 'today' : '') + '" aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (n + r || '') + '</span></li>' };
+  }, ds => { const tn = ds.reduce((a, x) => a + x.n, 0), tr = ds.reduce((a, x) => a + x.r, 0); return '<strong>' + plural(tn, 'registro', 'registros') + '</strong> y <strong>' + plural(tr, 'vez', 'veces') + '</strong> que volviste a la verdad'; });
+  return '<section class="week" aria-label="Registros por semana"><p class="week-sum">' + w.sum + '</p>' + w.html + '</section>';
 }
 
 function victEjemploCard() {
@@ -1272,21 +1292,17 @@ function racha() {
 }
 // Victorias: los últimos 7 días de devocional, como la semana de Registros. Tocar un día abre ese devocional.
 function devoResumenHTML() {
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  const hoyK = dayKey(new Date()); let hechos = 0;
-  const cells = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(t); d.setDate(t.getDate() - i);
+  const hoyK = dayKey(new Date());
+  const lista = devoHechosList();
+  const w = weekPages(semanasAtras(lista.length ? new Date(lista[0] + 'T12:00:00') : null), d => {
     const k = dayKey(d), hecho = !!(devosH[k] && devosH[k].hecho), mk = devoKeyOf(d), hay = !DEVOS || !!DEVOS[mk];
-    if (hecho) hechos++;
     const label = cap(fDay.format(d)) + ': ' + (hecho ? 'devocional realizado' : k === hoyK ? 'devocional de hoy, pendiente' : 'sin realizar');
-    cells.push('<li class="' + (hecho ? 'on ' : '') + (k === hoyK ? 'today' : '') + '"><button type="button" class="wbtn"' + (hay ? ' data-action="devo-dia" data-k="' + mk + '"' : ' disabled') + ' aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (hecho ? '<svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.8 3.8 7.2-7.6"/></svg>' : '') + '</span></button></li>');
-  }
+    return { hecho: hecho, html: '<li class="' + (hecho ? 'on ' : '') + (k === hoyK ? 'today' : '') + '"><button type="button" class="wbtn"' + (hay ? ' data-action="devo-dia" data-k="' + mk + '"' : ' disabled') + ' aria-label="' + esc(label) + '"><span class="wd" aria-hidden="true">' + esc(fNarrow.format(d)) + '</span><span class="wn" aria-hidden="true">' + (hecho ? '<svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.8 3.8 7.2-7.6"/></svg>' : '') + '</span></button></li>' };
+  }, ds => '<strong>' + ds.filter(x => x.hecho).length + ' de 7</strong> devocionales');
+  const hechos7 = (() => { let c = 0; const t = new Date(); for (let i = 0; i < 7; i++) { const d = new Date(t); d.setDate(t.getDate() - i); if (devosH[dayKey(d)] && devosH[dayKey(d)].hecho) c++; } return c; })();
   const r = racha(), hoyHecho = !!(devosH[hoyK] && devosH[hoyK].hecho);
-  const msg = r >= 2 ? 'Llevas ' + r + ' días seguidos. ¡Sigue así!' : hoyHecho ? '¡Bien! Hoy ya hiciste tu devocional.' : hechos === 0 ? 'Hoy es un buen día para empezar.' : 'Toca un día vacío para ponerte al día.';
-  return '<section class="week devo-week" aria-label="Devocionales de los últimos 7 días">' +
-    '<p class="week-sum">Últimos 7 días: <strong>' + hechos + ' de 7</strong> devocionales</p><ol class="week-days">' + cells.join('') + '</ol>' +
-    '<p class="week-msg">' + esc(msg) + '</p></section>';
+  const msg = r >= 2 ? 'Llevas ' + r + ' días seguidos. ¡Sigue así!' : hoyHecho ? '¡Bien! Hoy ya hiciste tu devocional.' : hechos7 === 0 ? 'Hoy es un buen día para empezar.' : 'Toca un día vacío para ponerte al día.';
+  return '<section class="week devo-week" aria-label="Devocionales por semana"><p class="week-sum">' + w.sum + '</p>' + w.html + '<p class="week-msg">' + esc(msg) + '</p></section>';
 }
 function viewVictorias() {
   let h = '<header class="top"><h1>Victorias</h1></header>';
@@ -1574,7 +1590,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.78</p>';
+  h += '<p class="foot">Metanoia 2.79</p>';
   return h;
 }
 
@@ -1591,6 +1607,7 @@ function render() {
   document.body.classList.toggle('gated', !!g);
   if (g) { renderGate(g); return; }
   $('#main').innerHTML = state.view === 'detalle' ? viewDetalle() : viewTab();
+  document.querySelectorAll('.week-pages.movil').forEach(el => { el.scrollLeft = el.scrollWidth; });
   document.querySelectorAll('.tabbar a').forEach(a => {
     if (a.dataset.tab === state.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -2940,6 +2957,14 @@ async function initCloud() {
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
 window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
+
+/* ---------- semanas deslizables ---------- */
+document.addEventListener('scroll', ev => {
+  const el = ev.target; if (!el.classList || !el.classList.contains('week-pages')) return;
+  const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)), pg = el.children[i];
+  const sum = el.parentElement.querySelector('.week-sum');
+  if (pg && sum && sum.dataset.cur !== String(i)) { sum.dataset.cur = String(i); sum.innerHTML = pg.dataset.sum; }
+}, true);
 
 /* ---------- teclado en iPhone ---------- */
 // Con el teclado abierto, iOS desplaza toda la página y arrastra las pantallas fijas. Se ajustan al área visible.
