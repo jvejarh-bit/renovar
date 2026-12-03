@@ -1618,7 +1618,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.83</p>';
+  h += '<p class="foot">Metanoia 2.84</p>';
   return h;
 }
 
@@ -2259,7 +2259,7 @@ async function doInforme() {
   downloadFile(file); if (state.range !== 'fechas') { markSent(); render(); } toast('Informe descargado. Envíaselo a tu consejero desde Archivos.');
 }
 
-function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, notas: notas, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH }, null, 2); }
+function backupJSON() { return JSON.stringify({ app: 'renovar', formato: 1, exportado: new Date().toISOString(), registros: entries, notas: notas, ajustes: { nombre: settings.nombre, consejeroNombre: settings.consejeroNombre, consejeroTel: settings.consejeroTel, version: settings.version, versionElegida: settings.versionElegida, biblia: settings.biblia, devoVerdades: settings.devoVerdades || [] }, victorias: victorias, devosHechos: devosH, borrador: load(K_DRAFT, null) }, null, 2); }
 function markBackup() { settings.lastBackup = new Date().toISOString(); saveSettings(); }
 async function doBackup() {
   const json = backupJSON();
@@ -2302,7 +2302,7 @@ async function borrarTodo() {
   const vids = victorias.map(v => v.id); victorias = []; persistV(); vids.forEach(markVDeleted);
   Object.keys(devosH).forEach(f => { if (devosH[f] && devosH[f].hecho) devosH[f] = { hecho: false, t: now }; }); save(K_DEVOH, devosH);
   notas.forEach(n => { if (!n.borrado) Object.assign(n, { borrado: true, texto: '', actualizado: now }); }); persistN();
-  settings.devoVerdades = []; saveDraft(null); settingsChanged();
+  settings.devoVerdades = []; settings.lastSent = null; settings.lastSentVict = null; saveDraft(null); settingsChanged();
   render(); toast('Listo: comenzaste de cero' + (cloud.user ? ', también en tu cuenta.' : '.'));
 }
 function restoreFrom(text) {
@@ -2325,8 +2325,10 @@ function restoreFrom(text) {
   let dv = 0; const ahora = new Date().toISOString();
   if (Array.isArray(data.notas)) { data.notas.forEach(x => { if (x && x.id && !x.borrado && !notas.some(n => n.id === x.id && !n.borrado)) { notas = notas.filter(n => n.id !== x.id); notas.push(Object.assign({}, x, { actualizado: ahora })); } }); persistN(); }
   if (data.devosHechos && typeof data.devosHechos === 'object') { Object.keys(data.devosHechos).forEach(k => { const x = data.devosHechos[k]; if (x && x.hecho && !(devosH[k] && devosH[k].hecho)) { devosH[k] = { hecho: true, t: ahora }; dv++; } }); save(K_DEVOH, devosH); scheduleSync(); }
+  if (data.borrador && !load(K_DRAFT, null)) saveDraft(data.borrador);
+  ['biblia', 'versionElegida'].forEach(k => { if (settings[k] === undefined && a[k] !== undefined) settings[k] = a[k]; });
   if (Array.isArray(a.devoVerdades)) { const have = new Set((settings.devoVerdades || []).map(v => v.key)); settings.devoVerdades = (settings.devoVerdades || []).concat(a.devoVerdades.filter(v => v && v.key && !have.has(v.key))); }
-  persist(); saveSettings(); render();
+  persist(); settingsChanged(); render();
   toast('Restaurado: ' + plural(added, 'registro', 'registros') + ', ' + plural(vAdded, 'victoria', 'victorias') + ' y ' + plural(dv, 'devocional', 'devocionales') + '.');
 }
 
