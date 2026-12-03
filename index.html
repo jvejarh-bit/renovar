@@ -119,7 +119,8 @@ body.escribiendo .app{padding-bottom:60vh}
 
 /* búsqueda */
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;color:var(--muted)}
-.search:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.search:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
+.search input:focus,.search input:focus-visible{outline:none;border:0;box-shadow:none}
 .search svg{width:20px;height:20px}
 .search-x{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font:600 20px/1 var(--font-ui);display:grid;place-items:center;padding:0 0 2px;cursor:pointer;margin-right:-4px}
 .search input:placeholder-shown + .search-x{display:none}
@@ -1616,7 +1617,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.80</p>';
+  h += '<p class="foot">Metanoia 2.81</p>';
   return h;
 }
 
