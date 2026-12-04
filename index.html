@@ -1658,7 +1658,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.98</p>';
+  h += '<p class="foot">Metanoia 2.99</p>';
   return h;
 }
 
@@ -3033,6 +3033,18 @@ async function initCloud() {
   window.addEventListener('online', () => { if (cloud.user) syncNow(true); });
 }
 window.addEventListener('online', () => { if (!cloud.ready) initCloud(); else if (gateStep()) render(); });
+
+/* ---------- acordeones: al abrir uno, se cierra el que estaba abierto en la misma lista ---------- */
+// Solo cuando la persona toca (no cuando la app abre varios, p. ej. al buscar).
+let accTocado = null;
+document.addEventListener('click', ev => { const sm = ev.target.closest && ev.target.closest('summary'); accTocado = sm ? sm.parentElement : null; }, true);
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (!d || d.tagName !== 'DETAILS' || !d.open || d !== accTocado) return;
+  accTocado = null;
+  const p = d.parentElement; if (!p) return;
+  [...p.children].forEach(x => { if (x !== d && x.tagName === 'DETAILS' && x.open) x.open = false; });
+}, true);
 
 /* ---------- con el teclado abierto se oculta la barra de pestañas (como en las apps nativas) ---------- */
 const esCampo = el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|email|password|tel|url|number|date|datetime-local)$/.test(el.type)));
