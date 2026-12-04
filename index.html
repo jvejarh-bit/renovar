@@ -111,7 +111,6 @@ h1{font:700 30px/1.12 var(--font-ui);letter-spacing:-.015em;margin:0;text-wrap:b
 .week-pages::-webkit-scrollbar{display:none}
 @keyframes resalta{0%,40%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
 .row.resalta{animation:resalta 1.8s ease-out}
-body.escribiendo #editor .ed{padding-bottom:60vh}
 body.teclado .tabbar{display:none}
 body.teclado .app{padding-bottom:24px}
 .week-pages > .week-days{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
@@ -292,7 +291,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .tabbar a[aria-current="page"] svg{background:color-mix(in srgb,var(--accent) 16%,transparent);stroke-width:2.2}
 
 /* editor */
-#editor{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+#editor{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;overscroll-behavior:none}
 body.editing #editor{display:block}
 /* devocional a pantalla completa */
 #devo{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
@@ -1659,7 +1658,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.97</p>';
+  h += '<p class="foot">Metanoia 2.98</p>';
   return h;
 }
 
@@ -3051,6 +3050,10 @@ document.addEventListener('focusin', ev => {
     if (ed) {
       const bar = ed.querySelector('.ed-bar'), bh = bar ? bar.offsetHeight : 0;
       const y = t.getBoundingClientRect().top - ed.getBoundingClientRect().top + ed.scrollTop - bh - 12;
+      // Solo el espacio extra justo para poder subir el cuadro; nada más (así no queda la pantalla vacía al deslizar).
+      const cont = ed.querySelector('.ed'); if (cont) cont.style.paddingBottom = '';
+      const falta = y - (ed.scrollHeight - ed.clientHeight);
+      if (cont && falta > 0) cont.style.paddingBottom = (parseFloat(getComputedStyle(cont).paddingBottom) + falta + 4) + 'px';
       ed.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
     } else {
       const y = t.getBoundingClientRect().top + window.scrollY - margenArriba();
@@ -3060,7 +3063,7 @@ document.addEventListener('focusin', ev => {
   document.body.classList.add('escribiendo');
   setTimeout(subir, 350);
 });
-document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) document.body.classList.remove('escribiendo'); }, 100));
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !(a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) { document.body.classList.remove('escribiendo'); const c = document.querySelector('#editor .ed'); if (c) c.style.paddingBottom = ''; } }, 100));
 
 /* ---------- título fijo arriba: sombra suave al desplazarse ---------- */
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 4), { passive: true });
