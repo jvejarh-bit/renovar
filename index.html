@@ -138,6 +138,8 @@ body.teclado .app{padding-bottom:24px}
 .row{display:grid;grid-template-columns:52px 1fr auto 18px;gap:10px;align-items:start;width:100%;padding:14px 12px 14px 14px;background:none;border:0;text-align:left;cursor:pointer}
 .row-time{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
 .row-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.vrow .vict-cat{align-self:flex-start}
+.vrow-t{font-size:15.5px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
 .row-old{font-size:15px;line-height:1.4;color:var(--old);padding-left:10px;border-left:2px dotted var(--old);overflow-wrap:anywhere}
 .row-new{font:400 18px/1.35 var(--font-truth);padding-left:10px;border-left:3px solid var(--accent);overflow-wrap:anywhere}
 .row-new.pending{font:600 13px/1.2 var(--font-ui);color:var(--accent);border:1px dashed var(--accent);border-radius:999px;padding:5px 10px;align-self:flex-start}
@@ -1134,8 +1136,8 @@ function groupsHTML() {
 function viewRegistros() {
   let h = '<header class="top"><h1>Registros</h1></header>';
   h += banners();
-  h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.cerebro + '<span>Nuevo registro</span></button>';
   h += weekStrip();
+  h += '<button class="btn btn-primary btn-block" data-action="new">' + ICON.cerebro + '<span>Nuevo registro</span></button>';
   if (!entries.length) return h + exampleCard();
   h += '<label class="search" for="q">' + ICON.search + '<span class="sr-only">Buscar en mis registros</span><input id="q" type="search" placeholder="Buscar en mis registros" value="' + esc(state.q) + '" autocomplete="off" enterkeyhint="search"><button type="button" class="search-x" data-action="search-clear" aria-label="Borrar búsqueda">×</button></label>';
   h += '<div id="groups" style="display:grid;gap:14px">' + groupsHTML() + '</div>';
@@ -1348,18 +1350,30 @@ function devoResumenHTML() {
 }
 function viewVictorias() {
   let h = '<header class="top"><h1>Victorias</h1></header>';
-  h += '<button class="btn btn-primary btn-block" data-action="vict-new">' + ICON.bandera + '<span>Nueva victoria</span></button>';
   h += devoResumenHTML();
-  const list = victorias.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  if (!list.length) return h + victEjemploCard();
-  const fMes = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' });
-  let cur = '';
-  list.forEach(v => {
-    const m = cap(fMes.format(new Date(v.fecha)));
-    if (m !== cur) { if (cur) h += '</div></section>'; cur = m; h += '<section><h2 class="sec-h">' + esc(m) + '</h2><div class="vict-list">'; }
-    h += '<button type="button" class="vict-card" data-action="vict-edit" data-id="' + esc(v.id) + '"><span class="vict-top"><span class="vict-cat">' + esc(v.categoria) + '</span><span class="vict-date">' + esc(dayLabel(v.fecha)) + '</span></span><p>' + nl(v.texto) + '</p>' + (v.gracia ? '<p class="muted">' + nl(v.gracia) + '</p>' : '') + '</button>';
-  });
-  return h + '</div></section>';
+  h += '<button class="btn btn-primary btn-block" data-action="vict-new">' + ICON.bandera + '<span>Nueva victoria</span></button>';
+  if (!victorias.length) return h + victEjemploCard();
+  h += '<label class="search" for="vq">' + ICON.search + '<span class="sr-only">Buscar en mis victorias</span><input id="vq" type="search" placeholder="Buscar en mis victorias" value="' + esc(state.vq || '') + '" autocomplete="off" enterkeyhint="search"><button type="button" class="search-x" data-action="search-clear" aria-label="Borrar búsqueda">×</button></label>';
+  h += '<div id="vgroups" style="display:grid;gap:14px">' + vgroupsHTML() + '</div>';
+  return h;
+}
+// Victorias agrupadas por mes, igual que los registros.
+let openVMonths = null;
+function vrowHTML(v) {
+  return '<li><button class="row vrow" data-action="vict-edit" data-id="' + esc(v.id) + '">' +
+    '<span class="row-time"><b>' + esc(rowDay(v.fecha)) + '</b>' + timeLabel(v.fecha) + '</span>' +
+    '<span class="row-body"><span class="vict-cat">' + esc(v.categoria) + '</span><span class="vrow-t">' + esc(clip(v.texto, 150)) + '</span>' +
+    (v.gracia && v.gracia.trim() ? '<span class="row-new">' + esc(clip(v.gracia, 170)) + '</span>' : '') +
+    '</span><span></span>' + ICON.chev + '</button></li>';
+}
+function vgroupsHTML() {
+  const q = norm(state.vq || '');
+  const list = victorias.filter(v => !q || norm([v.categoria, v.texto, v.gracia].join(' ')).includes(q)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  if (!list.length) return '<p class="empty">No hay victorias que coincidan con «' + esc(state.vq) + '».</p>';
+  const groups = []; let cur = null; const year = new Date().getFullYear();
+  list.forEach(v => { const d = new Date(v.fecha), k = d.getFullYear() + '-' + pad2(d.getMonth() + 1); if (!cur || cur.k !== k) { cur = { k: k, label: cap(fMonth.format(d)) + (d.getFullYear() !== year ? ' ' + d.getFullYear() : ''), items: [] }; groups.push(cur); } cur.items.push(v); });
+  if (!openVMonths) openVMonths = new Set([groups[0].k]);
+  return '<div class="acc-group">' + groups.map(g => accHTML({ cls: 'vmonth', attrs: ' data-vm="' + g.k + '"', open: !!(q || openVMonths.has(g.k)), ico: ICO_G.mes, titulo: esc(g.label), resumen: plural(g.items.length, 'victoria', 'victorias'), body: '<ul class="rows">' + g.items.map(vrowHTML).join('') + '</ul>', full: true })).join('') + '</div>';
 }
 // Victorias: mismo formato que el registro, en 2 pasos.
 const VSTEPS = [
@@ -1641,7 +1655,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.94</p>';
+  h += '<p class="foot">Metanoia 2.95</p>';
   return h;
 }
 
@@ -2537,9 +2551,11 @@ document.addEventListener('input', ev => {
   if (t.id === 'nota-txt') { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 200) + 'px'; return; }
   if (t.dataset.vf && state.vform) { state.vform[t.dataset.vf] = t.value; if (state.vedit) { state.vedit.dirty = true; const e = $('#ed-err'); if (e) e.textContent = ''; } return; }
   if (t.id === 'q') { state.q = t.value; const g = $('#groups'); if (g) g.innerHTML = groupsHTML(); }
+  if (t.id === 'vq') { state.vq = t.value; const g = $('#vgroups'); if (g) g.innerHTML = vgroupsHTML(); }
 });
 document.addEventListener('toggle', ev => {
   const t = ev.target;
+  if (t.classList && t.classList.contains('vmonth') && !state.vq && openVMonths) { if (t.open) openVMonths.add(t.dataset.vm); else openVMonths.delete(t.dataset.vm); }
   if (t.classList && t.classList.contains('month') && !state.q && openMonths) { if (t.open) openMonths.add(t.dataset.m); else openMonths.delete(t.dataset.m); }
 }, true);
 document.addEventListener('change', ev => {
