@@ -1641,7 +1641,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.93</p>';
+  h += '<p class="foot">Metanoia 2.94</p>';
   return h;
 }
 
@@ -3066,7 +3066,7 @@ document.addEventListener('scroll', ev => {
     const hd = document.querySelector('#main .top');
     if (hd) {
       // Solo con el teclado abierto: en el rebote del final de la página iOS también corre la vista, y ahí no hay que mover el título.
-      const conTeclado = document.body.classList.contains('teclado') && window.innerHeight - vv.height > 80;
+      const conTeclado = document.body.classList.contains('teclado');
       const off = conTeclado && !document.body.classList.contains('editing') && !document.body.classList.contains('reading') ? Math.max(0, vv.offsetTop) : 0;
       hd.style.transform = off > 0.5 ? 'translateY(' + off + 'px)' : '';
     }
