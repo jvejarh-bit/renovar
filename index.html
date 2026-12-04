@@ -70,6 +70,7 @@ p{margin:0}
 /* encabezados */
 .top{display:grid;gap:4px;position:sticky;top:0;z-index:20;background:var(--bg);margin:calc(-1 * (env(safe-area-inset-top) + 36px)) calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:calc(env(safe-area-inset-top) + 36px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));transition:box-shadow .15s}
 .top h1{display:flex;align-items:center;gap:12px}
+.top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:var(--bg);pointer-events:none}
 .h1-ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 .h1-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.scrolled .top{box-shadow:0 1px 0 var(--line),0 8px 16px -14px rgba(0,0,0,.35)}
@@ -1658,7 +1659,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.96</p>';
+  h += '<p class="foot">Metanoia 2.97</p>';
   return h;
 }
 
@@ -3093,8 +3094,9 @@ document.addEventListener('scroll', ev => {
       hd.style.transform = off > 0.5 ? 'translateY(' + off + 'px)' : '';
     }
   };
-  vv.addEventListener('resize', ajustar); vv.addEventListener('scroll', ajustar);
-  window.addEventListener('scroll', ajustar, { passive: true });
+  let rafId = 0; const pedir = () => { if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; ajustar(); }); };
+  vv.addEventListener('resize', pedir); vv.addEventListener('scroll', pedir);
+  window.addEventListener('scroll', pedir, { passive: true });
   document.addEventListener('focusout', () => setTimeout(ajustar, 50));
   document.addEventListener('focusin', () => setTimeout(ajustar, 400));
 })();
