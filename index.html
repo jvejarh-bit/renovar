@@ -64,11 +64,11 @@ a{color:var(--accent)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 p{margin:0}
 
-.app{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 36px) max(16px,env(safe-area-inset-right)) calc(72px + var(--sb)) max(16px,env(safe-area-inset-left))}
+.app{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(72px + var(--sb)) max(16px,env(safe-area-inset-left))}
 #main{display:flex;flex-direction:column;gap:20px}
 
 /* encabezados */
-.top{display:grid;gap:4px;position:sticky;top:0;z-index:20;background:var(--bg);margin:calc(-1 * (env(safe-area-inset-top) + 36px)) calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:calc(env(safe-area-inset-top) + 36px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));transition:box-shadow .15s}
+.top{display:grid;gap:4px;position:sticky;top:0;z-index:20;background:var(--bg);margin:calc(-1 * (env(safe-area-inset-top) + 12px)) calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));transition:box-shadow .15s}
 .top h1{display:flex;align-items:center;gap:12px}
 .top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:var(--bg);pointer-events:none}
 .h1-ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
@@ -1658,7 +1658,7 @@ function viewAjustes() {
     seccion('ayuda', ICO_AJ.help, 'Ayuda urgente', 'Si estás en peligro o piensas en hacerte daño', helpHTML(), 'urgent') +
     seccion('respaldo', ICO_AJ.save, 'Crea un respaldo', settings.lastBackup ? 'Última copia: ' + whenLabel(settings.lastBackup) : 'Guarda o restaura una copia en un archivo', copia + '<hr class="acc-sep"><p class="muted">Para comenzar de cero: borra todos tus registros, victorias y devocionales marcados.</p><button class="btn btn-danger" data-action="wipe">Borrar todo y comenzar de cero</button>') +
     '</div>';
-  h += '<p class="foot">Metanoia 2.99</p>';
+  h += '<p class="foot">Metanoia 3.00</p>';
   return h;
 }
 
